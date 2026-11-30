@@ -41,8 +41,9 @@
         <div class="tf-group" id="tfGroup" role="group" aria-label="Temporalidad"></div>
       </div>
       <div class="vsep"></div>
-      <button class="tb-btn" id="indBtn"></button>
-      <button class="tb-btn" id="drawBtn"></button>
+      <button class="tb-btn" id="indBtn" data-tip="Indicadores"></button>
+      <button class="tb-btn" id="drawBtn" data-tip="Dibujos"></button>
+      <button class="tb-btn" id="replayBtn"></button>
       <div class="spacer"></div>
       <div class="quote" id="quote">
         <span class="live-dot" id="liveDot" data-tip="Conectando…"></span>
@@ -58,6 +59,7 @@
     <main class="workspace">
       <section class="chart-wrap">
         <div id="chart" class="chart"></div>
+        <div class="replay-pick" id="replayPick" hidden></div>
         <div class="chart-status" id="chartStatus" hidden></div>
         <footer class="toolbar" aria-label="Herramientas de dibujo">
           <div class="tb-tools" id="tbTools"></div>
@@ -76,6 +78,7 @@
     </main>
 
     <div class="props" id="props" hidden></div>
+    <div class="replay-bar" id="replayBar" role="toolbar" aria-label="Replay" hidden></div>
     <div class="panel draw-palette" id="drawPalette" hidden></div>
     <div class="panel tf-picker" id="tfPicker" hidden></div>
     <div class="panel ind-panel" id="indPopover" hidden></div>

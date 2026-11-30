@@ -297,6 +297,58 @@ kbd {
 .props .pbtn.danger:hover { color: var(--down); }
 .props .weight { display: block; width: 16px; background: currentColor; border-radius: 2px; }
 
+/* ---------------------------------------------------------------- replay -- */
+.replay-bar {
+  position: fixed; left: 50%; bottom: calc(var(--bar-h) + 12px); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px;
+  height: 50px; padding: 0 6px 0 14px; border-radius: var(--r-lg);
+  background: var(--elev);
+  box-shadow: 0 0 0 1px rgba(139, 123, 255, 0.45), 0 14px 34px rgba(0, 0, 0, 0.45);
+  z-index: 22; white-space: nowrap;
+  animation: rise 0.14s var(--ease);
+}
+.replay-bar .sep { width: 1px; height: 22px; background: var(--hair-2); margin: 0 8px; flex: 0 0 auto; }
+.replay-bar .rlabel { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 12.5px; }
+.replay-bar .rlabel b { color: var(--accent-2); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.replay-bar .rlabel svg { color: var(--accent-2); }
+.replay-bar .rtime { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 130px; }
+.replay-bar .rbtn {
+  height: 38px; min-width: 38px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 0 0 auto;
+  font: 600 12.5px var(--font); transition: background 0.12s, color 0.12s;
+}
+.replay-bar .rbtn:hover { background: var(--hover); color: var(--text); }
+.replay-bar .rbtn:disabled { opacity: 0.35; pointer-events: none; }
+.replay-bar .rbtn.play { min-width: 44px; color: #fff; background: var(--accent); }
+.replay-bar .rbtn.play:hover { filter: brightness(1.1); background: var(--accent); }
+.replay-bar .rbtn.speed { min-width: 48px; font-variant-numeric: tabular-nums; }
+.replay-bar .rbtn.exit:hover { color: var(--down); }
+.replay-bar .rhidden {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; margin-left: 4px; padding: 0 8px; border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05); color: var(--text-3); font-size: 11.5px; font-weight: 600; cursor: default;
+}
+.replay-bar .rdate {
+  height: 34px; margin-left: 4px; padding: 0 8px; border: 0; border-radius: var(--r-sm); outline: 0; color-scheme: dark;
+  background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--hair); color: var(--text); font: 12.5px var(--font);
+}
+.replay-bar .rdate:focus { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
+/* The bars that sit above the toolbar make room for the replay controls. */
+.replaying .props { bottom: calc(var(--bar-h) + 72px); }
+.replaying .draw-settings { bottom: calc(var(--bar-h) + 130px); }
+/* Where the replay starts: candles to the right of the line stay hidden. */
+.replay-pick { position: absolute; inset: 0 0 var(--bar-h) 0; pointer-events: none; z-index: 3; }
+.replay-pick:not(.show) { display: none; }
+.replay-pick .rp-shade {
+  position: absolute; top: 0; left: var(--x); width: var(--w); height: var(--h);
+  background: rgba(14, 17, 23, 0.62);
+}
+.replay-pick .rp-line {
+  position: absolute; top: 0; left: calc(var(--x) - 1px); width: 2px; height: var(--h);
+  background: var(--accent-2); box-shadow: 0 0 12px rgba(139, 123, 255, 0.7);
+}
+.live-dot.replay { background: var(--accent-2); }
+.quote-change.replay { color: var(--accent-2); background: var(--accent-soft); }
+
 /* ---------------------------------------------------------------- panels -- */
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(0.985); } }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 4px); } }
@@ -499,6 +551,9 @@ kbd {
 /* ------------------------------------------------------------ responsive -- */
 @media (max-width: 1100px) {
   .toolbar .count { display: none; }
+  /* Tight header: the three buttons show only their icons (their tooltips name them). */
+  .tb-btn span { display: none; }
+  .tb-btn { padding: 0 9px; flex-shrink: 0; }
   .tb-note { display: none; }
   .sym-src { max-width: 160px; }
 }
@@ -516,13 +571,19 @@ kbd {
   .topbar::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
   .tf-wrap { order: 3; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .tf-wrap::-webkit-scrollbar { display: none; }
-  #indBtn, #drawBtn, #settingsBtn, #listBtn { order: 4; }
+  #indBtn, #drawBtn, #replayBtn, #settingsBtn, #listBtn { order: 4; }
   .tb-btn { padding: 0 8px; }
   .tb-btn span { display: none; }
   .sym-src { max-width: 120px; }
   .panel { left: 8px !important; right: 8px; width: auto !important; }
   .center-panel { transform: none; top: 10vh; }
   .props { left: 8px; right: 8px; transform: none; overflow-x: auto; animation: none; }
+  .replay-bar { left: 8px; right: 8px; transform: none; overflow-x: auto; animation: none; justify-content: space-between; gap: 0; padding: 0 4px 0 10px; }
+  .replay-bar .rlabel > span:not(.rtime), .replay-bar .rlabel b, .replay-bar .sep { display: none; }
+  .replay-bar .rtime { min-width: 0; font-size: 12px; }
+  .replay-bar .rbtn { min-width: 34px; padding: 0 5px; }
+  .replay-bar .rbtn.speed { min-width: 40px; }
+  .replay-bar .rhidden { display: none; }
   .toolbar { padding: 0 4px; }
   .toolbar button.tool { width: 36px; height: 36px; }
   .watchlist { top: 0; width: min(300px, 86vw); }

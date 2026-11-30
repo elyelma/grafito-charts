@@ -298,3 +298,73 @@ describe('DrawingManager: drawings shared by asset (seed from the market key)', 
     expect((db.get('market:bn:BTCUSDT') as unknown[]).length).toBe(2)
   })
 })
+
+describe('DrawingManager: replay hides drawings from after its start', () => {
+  beforeEach(() => ls.clear())
+  const H = 3_600_000
+  const day = 24 * H
+  // a drawing from "yesterday 16:00" and one from two weeks ago
+  const yesterday = { ...seg(20 * day + 16 * H), name: 'horizontalStraightLine', points: [{ timestamp: 20 * day + 16 * H, value: 50 }] }
+  const old = seg(7 * day)
+
+  it('hides drawings that existed before the replay and reach past its start, all through the replay', async () => {
+    const { chart, dm } = await setup([yesterday, old])
+    dm.setReplayClock(14 * day) // replay from a week ago
+    const [y, o] = chart.overlays
+    expect(y.visible).toBe(false)
+    expect(o.visible).toBe(true)
+    expect(dm.hiddenByReplay).toBe(1)
+    expect(dm.list().map(x => x.id)).toEqual([o.id])
+    // still hidden once the replay reaches (and passes) yesterday: the start is what counts
+    dm.setVisible(o.id, false)
+    expect(chart.overlays[0].visible).toBe(false)
+  })
+
+  it('never saves the replay hiding, and shows everything again on exit', async () => {
+    const { chart, dm } = await setup([yesterday, old])
+    dm.setReplayClock(14 * day)
+    dm.setLocked(chart.overlays[1].id, true) // any change saves the list
+    const out = (await saved(dm)) as unknown as Array<{ visible: boolean }>
+    expect(out.map(d => d.visible)).toEqual([true, true])
+    dm.setReplayClock(null)
+    expect(chart.overlays.map(x => x.visible)).toEqual([true, true])
+    expect(dm.hiddenByReplay).toBe(0)
+  })
+
+  it('drawings made during the replay stay visible and are kept after it', async () => {
+    const { chart, dm } = await setup([yesterday])
+    dm.setReplayClock(14 * day)
+    // a line drawn in the replay, at a moment after its start
+    chart.createOverlay({ name: 'segment', groupId: 'drawings', points: [{ timestamp: 16 * day, value: 1 }, { timestamp: 17 * day, value: 2 }] })
+    dm.setReplayClock(14 * day) // e.g. the drawings were loaded again
+    expect(chart.overlays[1].visible).toBe(true)
+    dm.setReplayClock(null)
+    expect(chart.overlays.map(x => x.visible)).toEqual([true, true])
+  })
+
+  it('a drawing hidden on purpose stays hidden after the replay', async () => {
+    const { chart, dm } = await setup([{ ...yesterday, visible: false }])
+    dm.setReplayClock(14 * day)
+    dm.setReplayClock(null)
+    expect(chart.overlays[0].visible).toBe(false)
+  })
+
+  it('undo during the replay keeps the future drawings hidden', async () => {
+    const { chart, dm } = await setup([yesterday, old])
+    dm.setReplayClock(14 * day)
+    dm.setLocked(chart.overlays[1].id, true)
+    dm.undo()
+    expect(chart.overlays.map(x => x.visible)).toEqual([false, true])
+  })
+
+  it('"show all" and "clear all" leave the hidden ones alone', async () => {
+    const { chart, dm } = await setup([yesterday, old])
+    dm.setReplayClock(14 * day)
+    dm.setAllVisible(true)
+    expect(chart.overlays[0].visible).toBe(false)
+    dm.clearAll()
+    expect(chart.overlays.length).toBe(1)
+    dm.setReplayClock(null)
+    expect(chart.overlays[0].visible).toBe(true)
+  })
+})

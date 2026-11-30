@@ -24,6 +24,7 @@ import { IndicatorsPanel } from './ui/indicators'
 import { applyPrefs, readPrefs, SettingsMenu } from './ui/settings'
 import { ShortcutsSheet } from './ui/shortcuts'
 import { openSupport, supportAddress } from './ui/support'
+import { Replay } from './ui/replay'
 import { TimeframePicker } from './ui/tfPicker'
 import { formatPrice, Watchlist } from './ui/watchlist'
 
@@ -72,6 +73,27 @@ const chart = init('chart', {
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   styles: CHART_STYLES
 }) as Chart
+
+const replay = new Replay({
+  chart,
+  market: () => market,
+  tf: () => tf,
+  onBar: bar => {
+    lastBar = bar
+    scheduleQuote()
+  },
+  onActive: () => {
+    renderQuote()
+    renderLiveDot()
+  },
+  reload: () => {
+    loadToken++
+    chart.resetData()
+  },
+  beforePick: () => dock.select('cursor'),
+  onStart: clock => drawings.setReplayClock(clock),
+  hiddenDrawings: () => drawings.hiddenByReplay
+})
 
 const status = $('chartStatus')
 function setStatus(text: string | null): void {
@@ -129,6 +151,26 @@ chart.setDataLoader({
     const token = loadToken
     const m = market
     const t = tf
+    if (replay.active) {
+      if (type === 'init') setStatus('Preparando el replay…')
+      try {
+        const r = await replay.getBars(type, timestamp)
+        if (token !== loadToken) return
+        callback(r.bars, r.more)
+        if (type === 'init') {
+          setStatus(r.bars.length === 0 ? `Sin velas de ${m.ticker} en ${t.label} para ese momento.` : null)
+          drawings.dataReady()
+        }
+      } catch (err) {
+        if (token !== loadToken) return
+        callback([], { forward: false, backward: false })
+        if (type === 'init') {
+          showLoadError(m, err as Error)
+          drawings.dataReady()
+        }
+      }
+      return
+    }
     if (type === 'backward') {
       // We always start from the latest candle, so there is nothing newer to load.
       callback([], { backward: false, forward: true })
@@ -158,6 +200,12 @@ chart.setDataLoader({
   },
   subscribeBar: ({ callback }) => {
     unsubscribe?.()
+    unsubscribe = null
+    // In a replay the next candles come from the replay, not from the exchange.
+    if (replay.active) {
+      replay.attach(callback)
+      return
+    }
     const token = loadToken
     unsubscribe = subscribeBars(market, tf, bar => {
       if (token !== loadToken) return
@@ -169,6 +217,7 @@ chart.setDataLoader({
   unsubscribeBar: () => {
     unsubscribe?.()
     unsubscribe = null
+    replay.detach()
   }
 })
 
@@ -182,6 +231,7 @@ if (import.meta.env.DEV) Object.assign(window, { __chart: chart })
 const drawings = new DrawingManager(chart, {
   onCountChange: n => {
     dock.setCount(n)
+    replay.refresh()
     drawingList.refresh()
     maybeRemindBackup(n)
   },
@@ -231,6 +281,12 @@ function scheduleQuote(): void {
 function renderQuote(): void {
   $('quotePrice').textContent = lastBar ? formatPrice(lastBar.close, market.pricePrecision) : '—'
   const ch = $('quoteChange')
+  // The 24h change is today's: it says nothing about a candle in a replay.
+  if (replay.active) {
+    ch.textContent = 'Replay'
+    ch.className = 'quote-change replay'
+    return
+  }
   ch.textContent = quoteChange === null ? '' : `${quoteChange >= 0 ? '+' : ''}${quoteChange.toFixed(2)}% 24h`
   ch.className = 'quote-change ' + (quoteChange === null ? '' : quoteChange >= 0 ? 'up' : 'down')
 }
@@ -451,7 +507,7 @@ async function snapshot(): Promise<void> {
   g.fillText('Grafito', 40, mid)
   g.font = `500 12px ${FONT}`
   g.fillStyle = COLORS.text2
-  const label = `${market.ticker} · ${tf.label} · ${adapterOf(market.source).label}`
+  const label = `${market.ticker} · ${tf.label} · ${adapterOf(market.source).label}${replay.active ? ' · Replay' : ''}`
   g.fillText(label, 40 + g.measureText('Grafito').width + 14, mid)
   g.textAlign = 'right'
   g.fillStyle = COLORS.text
@@ -503,6 +559,12 @@ document.addEventListener('keydown', e => {
     return
   }
   if (typing || search.isOpen) return
+  if (replay.handleKey(e)) return
+  if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'r') {
+    e.preventDefault()
+    replay.toggle()
+    return
+  }
   if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase()
     if (k === 'z' && !e.shiftKey) {
@@ -519,7 +581,11 @@ document.addEventListener('keydown', e => {
   }
   if (e.altKey) return
   if (e.key === 'Escape') {
-    dock.select('cursor')
+    // Esc cancels choosing a start, but never ends a replay by accident (that is the X or Shift R).
+    if (replay.isPicking) {
+      if (replay.active) replay.cancelPick()
+      else replay.exit()
+    } else dock.select('cursor')
   } else if (e.key === 'Delete' || e.key === 'Backspace') {
     drawings.removeSelected()
   } else if (e.key === '?') {
@@ -556,10 +622,21 @@ function maybeRemindBackup(count: number): void {
 // ---------------------------------------------------------- live status --
 
 const liveDot = $('liveDot')
+let liveState: 'live' | 'reconnecting' | 'offline' | null = null
 function setLive(state: 'live' | 'reconnecting' | 'offline'): void {
-  liveDot.className = `live-dot ${state}`
+  liveState = state
+  renderLiveDot()
+}
+function renderLiveDot(): void {
+  if (replay.active) {
+    liveDot.className = 'live-dot replay'
+    liveDot.dataset.tip = 'Replay: velas del pasado, sin precios en vivo'
+    return
+  }
+  const state = liveState
+  liveDot.className = `live-dot ${state ?? ''}`
   liveDot.dataset.tip =
-    state === 'live' ? 'En vivo: precios en tiempo real' : state === 'offline' ? 'Sin conexión a internet' : 'Reconectando con el exchange…'
+    state === 'live' ? 'En vivo: precios en tiempo real' : state === 'offline' ? 'Sin conexión a internet' : state ? 'Reconectando con el exchange…' : 'Conectando…'
 }
 let resyncTimer: ReturnType<typeof setTimeout> | null = null
 liveEvents.addEventListener('open', e => {
@@ -567,7 +644,7 @@ liveEvents.addEventListener('open', e => {
   // After a cut, candles from the gap are missing: reload them once.
   const { reconnect, downMs } = (e as CustomEvent<{ reconnect: boolean; downMs: number }>).detail
   // Only after a real cut (a blip loses no candles), and not while a market switch reloads anyway.
-  if (reconnect && downMs > 5000 && !switchingMarket) {
+  if (reconnect && downMs > 5000 && !switchingMarket && !replay.active) {
     if (resyncTimer) clearTimeout(resyncTimer)
     resyncTimer = setTimeout(() => {
       loadToken++

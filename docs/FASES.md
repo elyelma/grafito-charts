@@ -71,7 +71,8 @@ Del 24 al 28 nov 2026. 14 commits en `elyelma/chart-it`, versión `0.1.0`.
    - acceso desde EE. UU. con VPN.
 5. **Dibujo táctil:** dibujar con el dedo en celular y tablet.
 6. **Inglés:** idioma según el navegador. Duplica el público posible.
-7. Pendientes chicos del backlog:
+7. ✅ **Replay** (29 nov 2026): volver a una vela del pasado (clic en el gráfico, fecha o al azar) y avanzar vela a vela o en reproducción, de 0,5 a 16 velas por segundo. Mantiene el momento al cambiar de mercado o temporalidad. Oculta los dibujos previos que tocan fechas posteriores al inicio, durante todo el replay (sin guardarlos como ocultos); lo dibujado en el replay se queda. Atajos: Shift R, Espacio, ← →.
+8. Pendientes chicos del backlog:
    - mostrar cada dibujo solo en ciertas temporalidades;
    - velas Heikin-Ashi;
    - seleccionar varios dibujos a la vez.

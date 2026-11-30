@@ -11,6 +11,9 @@ const GENERAL: Array<[string, string]> = [
   ['Supr', 'Borrar el dibujo seleccionado'],
   ['Ctrl', 'Mantén: imán a las velas'],
   ['Shift', 'Mantén: alinea líneas a 0°, 45° o 90°'],
+  ['Shift R', 'Replay: empezar o salir'],
+  ['Espacio', 'En replay: reproducir o pausar'],
+  ['←  →', 'En replay: vela anterior o siguiente'],
   ['Esc', 'Cerrar lo abierto · soltar la herramienta'],
   ['?', 'Esta ayuda']
 ]

@@ -69,7 +69,14 @@ const P: Record<string, string> = {
   fx: '<path d="M4 17c2 0 2-2 3-7s1-7 3-7M4 8h6M11 9l5 7M16 9l-5 7"/>',
   close: '<path d="M5 5l10 10M15 5L5 15"/>',
   edit: '<path d="M13 3l4 4-9 9H4v-4z"/>',
-  dash: '<path d="M2 10h4M8 10h4M14 10h4"/>'
+  dash: '<path d="M2 10h4M8 10h4M14 10h4"/>',
+  replay: '<path d="M3.6 10.5A6.5 6.5 0 1 0 5.4 5.4"/><path d="M5.4 2.2v3.2h3.2"/><path d="M8.6 7.4l4.4 2.8-4.4 2.8z" fill="currentColor"/>',
+  play: '<path d="M6 3.8l10 6.2-10 6.2z" fill="currentColor"/>',
+  pause: '<path d="M6.8 4v12M13.2 4v12" stroke-width="2.8"/>',
+  stepFwd: '<path d="M4.5 4.5l8 5.5-8 5.5z" fill="currentColor"/><path d="M15.5 4.5v11" stroke-width="2.2"/>',
+  stepBack: '<path d="M15.5 4.5l-8 5.5 8 5.5z" fill="currentColor"/><path d="M4.5 4.5v11" stroke-width="2.2"/>',
+  cut: '<circle cx="5.5" cy="15" r="2.5"/><circle cx="14.5" cy="15" r="2.5"/><path d="M7 13L14.5 2.5M13 13L5.5 2.5"/>',
+  dice: '<rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.1" fill="currentColor"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/><circle cx="13" cy="13" r="1.1" fill="currentColor"/>'
 }
 
 export function icon(name: string, size = 18): string {

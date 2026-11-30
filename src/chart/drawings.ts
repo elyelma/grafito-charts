@@ -27,6 +27,11 @@ function writeMerged(set: Set<string>): void {
   }
 }
 
+/** Identity of a drawing on the chart by what it is, not by its id (ids change on every load). */
+function contentKey(o: Overlay): string {
+  return JSON.stringify([o.name, o.points.map(p => [p.timestamp ?? 0, p.value ?? 0]), o.extendData ?? null])
+}
+
 /** Identity of a drawing for de-duplication when merging. */
 function sameDrawing(d: SavedDrawing): string {
   return JSON.stringify([d?.name, d?.points, d?.extendData])
@@ -110,6 +115,13 @@ export class DrawingManager {
   private unknown: SavedDrawing[] = []
   /** While true, removals/creations we trigger ourselves are not recorded. */
   private muted = false
+
+  /** Replay start: drawings made before the replay that reach past it stay hidden. */
+  private replayClock: number | null = null
+  /** Per list, the drawings it already had when the replay first showed it. */
+  private replayBefore = new Map<string, Set<string>>()
+  /** Drawings the replay hides → the visibility they really have (what gets saved). */
+  private spoilers = new Map<string, boolean>()
 
   private activeTool: string | null = null
   private toolLooks: Record<string, Look> = readToolLooks()
@@ -323,7 +335,7 @@ export class DrawingManager {
 
   /** Finished drawings of this market, newest first. */
   list(): Overlay[] {
-    return this.finished().reverse()
+    return this.own().reverse()
   }
 
   lookOf(id: string): Look {
@@ -455,19 +467,75 @@ export class DrawingManager {
   }
 
   clearAll(): void {
-    this.silently(() => this.chart.removeOverlay({ groupId: GROUP }))
+    // In a replay, drawings it keeps hidden are not on screen, so they are not cleared.
+    if (this.spoilers.size) this.silently(() => this.own().forEach(o => this.chart.removeOverlay({ id: o.id })))
+    else this.silently(() => this.chart.removeOverlay({ groupId: GROUP }))
     this.select(null)
     this.commit()
   }
 
   setAllVisible(visible: boolean): void {
-    for (const o of this.finished()) this.chart.overrideOverlay({ id: o.id, visible })
+    for (const o of this.finished()) {
+      if (this.spoilers.has(o.id)) this.spoilers.set(o.id, visible)
+      else this.chart.overrideOverlay({ id: o.id, visible })
+    }
     this.commit()
   }
 
   allHidden(): boolean {
-    const list = this.finished()
+    const list = this.own()
     return list.length > 0 && list.every(o => !o.visible)
+  }
+
+  // ---------------------------------------------------------------- replay --
+
+  /**
+   * Replay from `clock` (null: replay over). Drawings that existed before the
+   * replay and touch any moment from `clock` on are hidden for the whole
+   * replay, even once it reaches them; drawings made during the replay stay.
+   * Nothing of this is saved: the hidden ones keep their own visibility.
+   */
+  setReplayClock(clock: number | null): void {
+    this.replayClock = clock
+    if (clock === null) this.replayBefore.clear()
+    this.applySpoilers()
+  }
+
+  /** How many drawings the replay is hiding right now. */
+  get hiddenByReplay(): number {
+    return this.spoilers.size
+  }
+
+  private applySpoilers(): void {
+    if (this.pendingRestore) return // applied once the list is on the chart
+    const clock = this.replayClock
+    const real = new Map(this.spoilers)
+    this.spoilers.clear()
+    let before: Set<string> | null = null
+    if (clock !== null && this.marketId) {
+      before = this.replayBefore.get(this.marketId) ?? null
+      if (!before) {
+        before = new Set(this.finished().map(o => contentKey(o)))
+        this.replayBefore.set(this.marketId, before)
+      }
+    }
+    this.silently(() => {
+      for (const o of this.finished()) {
+        const visible = real.get(o.id) ?? o.visible
+        const hide = before !== null && before.has(contentKey(o)) && o.points.some(p => (p.timestamp ?? 0) >= (clock as number))
+        if (hide) {
+          this.spoilers.set(o.id, visible)
+          if (o.visible) this.chart.overrideOverlay({ id: o.id, visible: false })
+        } else if (o.visible !== visible) this.chart.overrideOverlay({ id: o.id, visible })
+      }
+    })
+    if (this.selectedId && this.spoilers.has(this.selectedId)) this.select(null)
+    this.ev.onCountChange(this.count())
+  }
+
+  /** Finished drawings on screen: all of them, except those a replay is hiding. */
+  private own(): Overlay[] {
+    return this.finished().filter(o => !this.spoilers.has(o.id))
   }
 
   undo(): void {
@@ -580,7 +648,7 @@ export class DrawingManager {
       styles: o.styles,
       extendData: o.extendData,
       lock: o.lock,
-      visible: o.visible,
+      visible: this.spoilers.get(o.id) ?? o.visible,
       zLevel: this.zOf(o.id) || undefined,
       look: this.looks.get(o.id)
     })).concat(this.unknown)
@@ -593,6 +661,8 @@ export class DrawingManager {
     } finally {
       this.muted = false
     }
+    this.spoilers.clear()
+    if (this.replayClock !== null) this.applySpoilers()
     this.ev.onCountChange(list.length)
   }
 
