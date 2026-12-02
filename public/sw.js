@@ -19,6 +19,22 @@ self.addEventListener('activate', event => {
   )
 })
 
+// A price alert notification was clicked: bring Grafito forward and tell it which one.
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  const tag = event.notification.data && event.notification.data.tag
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      const client = list.find(c => new URL(c.url).origin === self.location.origin)
+      if (client) {
+        client.postMessage({ type: 'notification-click', tag })
+        return client.focus()
+      }
+      return self.clients.openWindow('/')
+    })
+  )
+})
+
 self.addEventListener('fetch', event => {
   const req = event.request
   const url = new URL(req.url)

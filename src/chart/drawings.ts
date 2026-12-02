@@ -1,3 +1,4 @@
+import { levelOf } from '../alerts/logic'
 import { getSupportedOverlays, type Chart, type Coordinate, type DeepPartial, type Overlay, type OverlayCreate, type OverlayMode, type OverlayPerformEventParams, type OverlayStyle, type Point } from 'klinecharts'
 import { drawingsDb } from '../store/db'
 import { FREEHAND_TOOLS, POSITION_DEFAULT, POSITION_TOOLS, TEXT_TOOLS, withHandles } from './overlays'
@@ -65,6 +66,8 @@ export interface SavedDrawing {
   zLevel?: number
   /** Grafito's own style memo so the properties bar can show it */
   look?: Look
+  /** Stable id: survives reloads and undo, so an alert can follow the drawing. */
+  uid?: string
 }
 
 export interface Look {
@@ -90,6 +93,11 @@ export interface DrawingEvents {
   onSaveError?(err: unknown): void
   /** Double click on a drawing that is not a text: open its settings. */
   onSettings?(overlay: Overlay): void
+  /**
+   * The drawings of list `key` were loaded or changed: the price of each
+   * horizontal one, by its stable id.
+   */
+  onLevels?(key: string, levels: Map<string, number>): void
 }
 
 /**
@@ -105,6 +113,8 @@ export class DrawingManager {
   private saveTimer: ReturnType<typeof setTimeout> | null = null
   private selectedId: string | null = null
   private looks = new Map<string, Look>()
+  /** Overlay id → stable id. */
+  private uids = new Map<string, string>()
   /**
    * Our own record of each drawing's stacking order. The library bumps a
    * hovered drawing to the top by rewriting its zLevel, so that field cannot
@@ -146,6 +156,7 @@ export class DrawingManager {
     this.marketId = id
     this.silently(() => this.chart.removeOverlay({ groupId: GROUP }))
     this.looks.clear()
+    this.uids.clear()
     this.zs.clear()
     this.unknown = []
     this.select(null)
@@ -558,6 +569,59 @@ export class DrawingManager {
     return `market:${id}`
   }
 
+  /** The list the drawings on screen belong to (a market or an asset). */
+  get listKey(): string | null {
+    return this.marketId
+  }
+
+  /** The stable id of a drawing on screen, made the first time it is asked for. */
+  uidOf(overlayId: string): string {
+    let uid = this.uids.get(overlayId)
+    if (!uid) {
+      uid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+      this.uids.set(overlayId, uid)
+    }
+    return uid
+  }
+
+  /**
+   * A stable id that is already saved, so it is the same after a reload.
+   * Drawings from before stable ids get one written now.
+   */
+  savedUidOf(overlayId: string): string {
+    const had = this.savedUids().has(this.uids.get(overlayId) ?? '')
+    const uid = this.uidOf(overlayId)
+    if (!had && this.marketId && !this.pendingRestore) {
+      const snap = JSON.stringify(this.serialize())
+      this.lastSnapshot = snap
+      this.scheduleSave(snap)
+    }
+    return uid
+  }
+
+  private savedUids(): Set<string> {
+    try {
+      return new Set((JSON.parse(this.lastSnapshot) as SavedDrawing[]).map(d => d.uid).filter((u): u is string => !!u))
+    } catch {
+      return new Set()
+    }
+  }
+
+  /** Overlay on screen with this stable id. */
+  overlayByUid(uid: string): Overlay | undefined {
+    return this.finished().find(o => this.uids.get(o.id) === uid)
+  }
+
+  private emitLevels(): void {
+    if (!this.marketId || !this.ev.onLevels) return
+    const levels = new Map<string, number>()
+    for (const o of this.finished()) {
+      const v = levelOf(o)
+      if (v !== null) levels.set(this.uidOf(o.id), v)
+    }
+    this.ev.onLevels(this.marketId, levels)
+  }
+
   private finished(): Overlay[] {
     return this.chart.getOverlays({ groupId: GROUP }).filter(o => o.currentStep === FINISHED)
   }
@@ -650,7 +714,8 @@ export class DrawingManager {
       lock: o.lock,
       visible: this.spoilers.get(o.id) ?? o.visible,
       zLevel: this.zOf(o.id) || undefined,
-      look: this.looks.get(o.id)
+      look: this.looks.get(o.id),
+      uid: this.uidOf(o.id)
     })).concat(this.unknown)
   }
 
@@ -664,6 +729,7 @@ export class DrawingManager {
     this.spoilers.clear()
     if (this.replayClock !== null) this.applySpoilers()
     this.ev.onCountChange(list.length)
+    this.emitLevels()
   }
 
   private silently(fn: () => void): void {
@@ -678,6 +744,7 @@ export class DrawingManager {
   private applyUnmuted(list: SavedDrawing[]): void {
     this.chart.removeOverlay({ groupId: GROUP })
     this.looks.clear()
+    this.uids.clear()
     this.zs.clear()
     this.unknown = []
     for (const d of list) {
@@ -705,6 +772,7 @@ export class DrawingManager {
       this.decorate(id)
       this.zs.set(id, z)
       if (d.look) this.looks.set(id, d.look)
+      if (typeof d.uid === 'string' && d.uid) this.uids.set(id, d.uid)
     }
   }
 
@@ -726,6 +794,7 @@ export class DrawingManager {
     this.lastSnapshot = snap
     this.ev.onCountChange(this.count())
     this.scheduleSave(snap)
+    this.emitLevels()
   }
 
   private pendingSave: { key: string; snap: string } | null = null

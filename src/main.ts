@@ -12,7 +12,13 @@ import type { Market, Timeframe } from './data/types'
 import { liveEvents } from './data/util'
 import { assetKey } from './data/assets'
 import { requestPersistentStorage } from './store/db'
-import { DrawingMenu } from './ui/contextMenu'
+import { ChartMenu, DrawingMenu } from './ui/contextMenu'
+import { AlertCenter } from './alerts/center'
+import { levelOf } from './alerts/logic'
+import { chime, flagTitle, primeSound, showNotification } from './alerts/notify'
+import { AlertsPanel, hitText } from './ui/alerts'
+import { AlertMarks } from './chart/alertMarks'
+import { priceAxisId } from './chart/volume'
 import { DrawingList } from './ui/drawingList'
 import { DrawingSettings } from './ui/drawingSettings'
 import { Dock } from './ui/dock'
@@ -234,6 +240,20 @@ new CandleCountdown(chart, { tf: () => tf, live: () => !replay.active })
 void document.fonts.load("600 11px 'Inter Variable'").then(() => chart.setStyles(CHART_STYLES))
 if (import.meta.env.DEV) Object.assign(window, { __chart: chart })
 
+// ------------------------------------------------------------------ alerts --
+
+const alerts = new AlertCenter((a, hit) => {
+  const text = hitText(hit.ticker, hit.price, hit.last, a.market.pricePrecision)
+  toast(a.message ? `${text} · ${a.message}` : text, 'info', 12000)
+  chime()
+  flagTitle(text)
+  void showNotification(text, a.message || tr('Alerta'), `${a.id}:${hit.at}`, () => {
+    if (a.market.id !== market.id) void setMarket(a.market)
+  })
+})
+// Browsers start sound only after a click.
+window.addEventListener('pointerdown', () => primeSound(), { once: true, capture: true })
+
 // ---------------------------------------------------------------- drawings --
 
 const drawings = new DrawingManager(chart, {
@@ -250,6 +270,7 @@ const drawings = new DrawingManager(chart, {
   onToolDone: () => dock.select('cursor'),
   onTextRequest: current => dialog({ title: tr('Texto'), input: current, ok: tr('Listo') }),
   onContextMenu: o => drawingMenu.open(o),
+  onLevels: (key, levels) => alerts.syncDrawings(key, levels),
   onSettings: () => drawingSettings.open(),
   onSaveError: () => {
     if (saveErrorShown) return
@@ -266,7 +287,39 @@ document.addEventListener('visibilitychange', () => {
 const dock = new Dock(drawings)
 const drawingSettings = new DrawingSettings(drawings, () => market.pricePrecision)
 dock.onSettings = () => drawingSettings.toggle()
-const drawingMenu = new DrawingMenu(drawings, () => drawingSettings.open())
+const drawingMenu = new DrawingMenu(drawings, () => drawingSettings.open(), {
+  has: o => !!drawings.listKey && !!alerts.forDrawing(drawings.listKey, drawings.uidOf(o.id)),
+  create: o => {
+    const key = drawings.listKey
+    const price = levelOf(o)
+    if (key && price !== null) alertsPanel.open({ drawing: { key, uid: drawings.savedUidOf(o.id), price } })
+  },
+  remove: o => {
+    const a = drawings.listKey ? alerts.forDrawing(drawings.listKey, drawings.uidOf(o.id)) : undefined
+    if (a) alerts.remove(a.id)
+  }
+})
+const alertsPanel = new AlertsPanel(alerts, {
+  current: () => ({ market, price: lastBar?.close ?? null }),
+  openMarket: m => {
+    if (m.id !== market.id) void setMarket(m)
+  }
+})
+new AlertMarks(chart, alerts, () => market)
+new ChartMenu(
+  (x, y) => {
+    const pane = chart.getSize('candle_pane', 'main')
+    const axis = chart.getSize('candle_pane', 'yAxis')
+    if (!pane || !axis || y < pane.top || y > pane.top + pane.height || x < pane.left || x > axis.left + axis.width) return null
+    const p = chart.convertFromPixel([{ x: x - pane.left, y: y - pane.top }], { paneId: 'candle_pane', yAxisId: priceAxisId(chart) }) as Array<{ value?: number }>
+    const value = p[0]?.value
+    if (value === undefined || !Number.isFinite(value) || value <= 0) return null
+    const price = Number(value.toFixed(market.pricePrecision))
+    return { price, label: formatPrice(price, market.pricePrecision) }
+  },
+  () => drawingMenu.isOpen,
+  price => alertsPanel.open({ price })
+)
 const drawingList = new DrawingList(drawings, dock.listButton, () => market.pricePrecision)
 
 // ----------------------------------------------------------------- header --
@@ -362,6 +415,7 @@ async function setMarket(m: Market): Promise<void> {
   renderHeader()
   renderQuote()
   watchlist.setCurrent(m.id)
+  alertsPanel.refresh()
   persist()
   // Shared by asset: the same asset on every exchange contributes its own past drawings once.
   const seeds = readPrefs().shareDrawings
@@ -698,6 +752,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 installTooltips()
 requestPersistentStorage()
+// Alerts listen from the start, whatever market is on screen.
+alerts.watch()
 
 // Deep link: #<marketId>/<tf>
 function readHash(): string {

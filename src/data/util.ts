@@ -109,6 +109,20 @@ export const CATEGORY_LABEL: Record<Category, string> = {
  */
 export const liveEvents = new EventTarget()
 
+let quietNow = false
+/**
+ * Sockets opened inside `fn` do not report to `liveEvents`: background feeds
+ * (alerts on other markets) must not make the chart say it is reconnecting.
+ */
+export function quietly<T>(fn: () => T): T {
+  quietNow = true
+  try {
+    return fn()
+  } finally {
+    quietNow = false
+  }
+}
+
 export class LiveSocket {
   private dropped = false
   private droppedAt = 0
@@ -117,6 +131,7 @@ export class LiveSocket {
   private retry = 0
   private pingTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private quiet = quietNow
 
   constructor(
     private url: string,
@@ -133,7 +148,7 @@ export class LiveSocket {
     this.ws = ws
     ws.onopen = () => {
       this.retry = 0
-      liveEvents.dispatchEvent(
+      if (!this.quiet) liveEvents.dispatchEvent(
         new CustomEvent('open', { detail: { reconnect: this.dropped, downMs: this.dropped ? Date.now() - this.droppedAt : 0 } })
       )
       this.dropped = false
@@ -155,7 +170,7 @@ export class LiveSocket {
       this.pingTimer = null
       if (this.closed) return
       if (!this.dropped) {
-        liveEvents.dispatchEvent(new Event('drop'))
+        if (!this.quiet) liveEvents.dispatchEvent(new Event('drop'))
         this.droppedAt = Date.now()
       }
       this.dropped = true

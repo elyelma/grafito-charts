@@ -77,6 +77,11 @@ const P: Record<string, string> = {
   stepBack: '<path d="M15.5 4.5l-8 5.5 8 5.5z" fill="currentColor"/><path d="M4.5 4.5v11" stroke-width="2.2"/>',
   cut: '<circle cx="5.5" cy="15" r="2.5"/><circle cx="14.5" cy="15" r="2.5"/><path d="M7 13L14.5 2.5M13 13L5.5 2.5"/>',
   grip: '<circle cx="7.5" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="7.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="7.5" cy="15" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="15" r="1.4" fill="currentColor" stroke="none"/>',
+  bell: '<path d="M5 14V9a5 5 0 0110 0v5l1.5 2h-13z"/><path d="M8.5 17.5a1.6 1.6 0 003 0"/>',
+  link: '<path d="M8.5 11.5a3 3 0 004.2 0l3-3a3 3 0 00-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 00-4.2 0l-3 3a3 3 0 004.2 4.2l1-1"/>',
+  arrowUp: '<path d="M10 16V4M5 9l5-5 5 5"/>',
+  arrowDown: '<path d="M10 4v12M5 11l5 5 5-5"/>',
+  arrowsUpDown: '<path d="M7 16V4M4 7l3-3 3 3M13 4v12M10 13l3 3 3-3"/>',
   dice: '<rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.1" fill="currentColor"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/><circle cx="13" cy="13" r="1.1" fill="currentColor"/>'
 }
 

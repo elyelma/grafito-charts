@@ -1,6 +1,7 @@
 import type { Overlay } from 'klinecharts'
 import type { DrawingManager } from '../chart/drawings'
 import { TEXT_TOOLS, toolByName } from '../chart/overlays'
+import { levelOf } from '../alerts/logic'
 import { icon } from './icons'
 import { Popup } from './popup'
 import { t as tr } from '../i18n'
@@ -13,7 +14,12 @@ export class DrawingMenu {
   private popup = new Popup(this.el, [])
   private at = { x: 0, y: 0 }
 
-  constructor(private dm: DrawingManager, private onSettings?: () => void) {
+  constructor(
+    private dm: DrawingManager,
+    private onSettings?: () => void,
+    /** Alerts on horizontal drawings: whether this one has one, make one, take it off. */
+    private alerts?: { has(o: Overlay): boolean; create(o: Overlay): void; remove(o: Overlay): void }
+  ) {
     const chart = $('chart')
     // Remember where the right click happened; the chart reports the drawing a moment later.
     chart.addEventListener('pointerdown', e => {
@@ -58,6 +64,11 @@ export class DrawingMenu {
     }
     if (this.onSettings) item('gear', tr('Ajustes…'), () => this.onSettings?.())
     if (TEXT_TOOLS.has(o.name)) item('edit', tr('Editar texto'), () => void this.dm.editSelectedText())
+    if (this.alerts && levelOf(o) !== null) {
+      const a = this.alerts
+      if (a.has(o)) item('bell', tr('Quitar alerta'), () => a.remove(o))
+      else item('bell', tr('Crear alerta…'), () => a.create(o))
+    }
     item('copy', tr('Duplicar'), () => this.dm.duplicateSelected(), 'Ctrl D')
     item(o.lock ? 'unlock' : 'lock', o.lock ? tr('Desbloquear') : tr('Bloquear'), () => this.dm.toggleLockSelected())
     item('eyeOff', tr('Ocultar'), () => this.dm.hideSelected())
@@ -76,5 +87,52 @@ export class DrawingMenu {
 
   close(): void {
     this.popup.close()
+  }
+}
+
+/**
+ * Right click on the chart itself (not on a drawing): make an alert at the
+ * price under the pointer.
+ */
+export class ChartMenu {
+  private el = $('chartMenu')
+  private popup = new Popup(this.el, [])
+
+  constructor(
+    /** The price at a point of the chart, or null outside the price pane. */
+    private priceAt: (x: number, y: number) => { price: number; label: string } | null,
+    private drawingMenuOpen: () => boolean,
+    private onAlert: (price: number) => void
+  ) {
+    const chart = $('chart')
+    chart.addEventListener('contextmenu', e => {
+      const rect = chart.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const y = e.clientY - rect.top
+      const at = { x: e.clientX, y: e.clientY }
+      // A right click on a drawing opens that drawing's menu a moment later instead.
+      setTimeout(() => {
+        if (this.drawingMenuOpen()) return
+        const p = this.priceAt(x, y)
+        if (p) this.show(at, p)
+      }, 60)
+    })
+  }
+
+  private show(at: { x: number; y: number }, p: { price: number; label: string }): void {
+    const m = this.el
+    m.innerHTML = ''
+    const b = document.createElement('button')
+    b.className = 'cm-item'
+    b.innerHTML = `${icon('bell', 16)}<span></span>`
+    ;(b.lastChild as HTMLElement).textContent = tr('Crear alerta en {price}', { price: p.label })
+    b.onclick = () => {
+      this.popup.close()
+      this.onAlert(p.price)
+    }
+    m.appendChild(b)
+    this.popup.open()
+    m.style.left = `${Math.min(at.x, window.innerWidth - m.offsetWidth - 8)}px`
+    m.style.top = `${Math.min(at.y, window.innerHeight - m.offsetHeight - 8)}px`
   }
 }
