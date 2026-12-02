@@ -1,5 +1,6 @@
 import type { KLineData, PeriodType } from 'klinecharts'
 import type { Timeframe } from './types'
+import { lang, t as tr } from '../i18n'
 
 /**
  * Timeframes are written `<n><unit>`: m = minutes, h = hours, d = days,
@@ -13,15 +14,16 @@ const DAY = 24 * HOUR
 const WEEK = 7 * DAY
 
 const UNIT: Record<TfUnit, { ms: number; period: PeriodType; label: string; one: string; many: string; max: number }> = {
-  m: { ms: MIN, period: 'minute', label: 'm', one: 'minuto', many: 'minutos', max: 720 },
-  h: { ms: HOUR, period: 'hour', label: 'H', one: 'hora', many: 'horas', max: 168 },
-  d: { ms: DAY, period: 'day', label: 'D', one: 'día', many: 'días', max: 365 },
-  w: { ms: WEEK, period: 'week', label: 'S', one: 'semana', many: 'semanas', max: 52 },
-  M: { ms: 30 * DAY, period: 'month', label: 'M', one: 'mes', many: 'meses', max: 12 }
+  m: { ms: MIN, period: 'minute', label: 'm', one: tr('{n} minuto'), many: tr('{n} minutos'), max: 720 },
+  h: { ms: HOUR, period: 'hour', label: 'H', one: tr('{n} hora'), many: tr('{n} horas'), max: 168 },
+  d: { ms: DAY, period: 'day', label: 'D', one: tr('{n} día'), many: tr('{n} días'), max: 365 },
+  // Weeks: S (semana) in Spanish and Portuguese, W elsewhere; both are understood when typed.
+  w: { ms: WEEK, period: 'week', label: lang === 'es' || lang === 'pt' ? 'S' : 'W', one: tr('{n} semana'), many: tr('{n} semanas'), max: 52 },
+  M: { ms: 30 * DAY, period: 'month', label: 'M', one: tr('{n} mes'), many: tr('{n} meses'), max: 12 }
 }
 
 export const UNIT_ORDER: TfUnit[] = ['m', 'h', 'd', 'w', 'M']
-export const UNIT_TITLE: Record<TfUnit, string> = { m: 'Minutos', h: 'Horas', d: 'Días', w: 'Semanas', M: 'Meses' }
+export const UNIT_TITLE: Record<TfUnit, string> = { m: tr('Minutos'), h: tr('Horas'), d: tr('Días'), w: tr('Semanas'), M: tr('Meses') }
 
 export interface TfParts {
   n: number
@@ -44,7 +46,7 @@ export function makeTimeframe(n: number, unit: TfUnit): Timeframe {
 /** "2 minutos", "1 hora"… */
 export function longName(tf: Timeframe): string {
   const { n, unit } = partsOf(tf)
-  return `${n} ${n === 1 ? UNIT[unit].one : UNIT[unit].many}`
+  return (n === 1 ? UNIT[unit].one : UNIT[unit].many).replace('{n}', String(n))
 }
 
 // Bare "m" / "M" are case-sensitive (minutes / months); whole words are not.
@@ -54,8 +56,11 @@ const WORDS: Array<[RegExp, TfUnit]> = [
   [/^(min|mins|minuto|minutos)$/i, 'm'],
   [/^(h|hr|hrs|hora|horas)$/i, 'h'],
   [/^(d|dia|dias|día|días)$/i, 'd'],
-  [/^(s|w|sem|semana|semanas|week)$/i, 'w'],
-  [/^(mes|meses|mo)$/i, 'M']
+  [/^(s|w|sem|semana|semanas|week|weeks|wk)$/i, 'w'],
+  [/^(mes|meses|mo|month|months)$/i, 'M'],
+  [/^(minute|minutes)$/i, 'm'],
+  [/^(hour|hours)$/i, 'h'],
+  [/^(day|days)$/i, 'd']
 ]
 
 /**
@@ -65,13 +70,13 @@ const WORDS: Array<[RegExp, TfUnit]> = [
 export function parseTimeframe(text: string): Timeframe | { error: string } {
   const s = text.trim().replace(/\s+/g, '')
   const m = /^(\d+)([a-zA-Záí]+)$/.exec(s) ?? /^([a-zA-Záí]+)(\d+)$/.exec(s)
-  if (!m) return { error: 'Escribe un número y una unidad, por ejemplo 2m, 7H, 2D, 1S o 3M.' }
+  if (!m) return { error: tr('Escribe un número y una unidad, por ejemplo 2m, 7H, 2D, 1S o 3M.') }
   const [num, word] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]]
   const n = Number(num)
   const unit = WORDS.find(([re]) => re.test(word))?.[1]
-  if (!unit) return { error: `No conozco la unidad "${word}". Usa m, H, D, S o M.` }
-  if (n < 1) return { error: 'El número tiene que ser 1 o más.' }
-  if (n > UNIT[unit].max) return { error: `Máximo ${UNIT[unit].max} ${UNIT[unit].many}.` }
+  if (!unit) return { error: tr('No conozco la unidad "{word}". Usa m, H, D, S o M.', { word }) }
+  if (n < 1) return { error: tr('El número tiene que ser 1 o más.') }
+  if (n > UNIT[unit].max) return { error: tr('Máximo {max}.', { max: UNIT[unit].many.replace('{n}', String(UNIT[unit].max)) }) }
   return makeTimeframe(n, unit)
 }
 

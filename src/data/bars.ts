@@ -2,6 +2,7 @@ import type { KLineData } from 'klinecharts'
 import { adapterOf } from './registry'
 import { aggregate, baseFor, bucketStart } from './timeframes'
 import type { Market, Timeframe } from './types'
+import { t as tr } from '../i18n'
 
 /**
  * Candles for any timeframe. When the exchange offers it, they come straight
@@ -26,7 +27,7 @@ export async function loadBars(m: Market, tf: Timeframe, before: number | null, 
   if (adapter.intervals[tf.id]) return adapter.getBars(m, tf, before, limit)
 
   const base = baseFor(tf, Object.keys(adapter.intervals))
-  if (!base) throw new Error(`${adapter.label} no ofrece velas para construir ${tf.label}.`)
+  if (!base) throw new Error(tr('{src} no ofrece velas para construir {tf}.', { src: adapter.label, tf: tf.label }))
   const wanted = Math.min(MAX_BASE, Math.ceil((tf.ms / base.ms) * limit))
 
   let raw: KLineData[] = []

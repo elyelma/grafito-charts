@@ -1,4 +1,5 @@
 import { icon } from './icons'
+import { t as tr } from '../i18n'
 
 /**
  * Everything that opens behaves the same way: its button opens it and the
@@ -72,12 +73,12 @@ document.addEventListener(
 )
 
 /** The visible ✕ every panel carries. */
-export function closeButton(onClick: () => void, tip = 'Cerrar (Esc)'): HTMLButtonElement {
+export function closeButton(onClick: () => void, tip = tr('Cerrar (Esc)')): HTMLButtonElement {
   const b = document.createElement('button')
   b.className = 'x-btn'
   b.innerHTML = icon('close', 18)
   b.dataset.tip = tip
-  b.setAttribute('aria-label', 'Cerrar')
+  b.setAttribute('aria-label', tr('Cerrar'))
   b.onclick = e => {
     e.stopPropagation()
     onClick()

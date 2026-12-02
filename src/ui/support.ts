@@ -1,5 +1,6 @@
 import { SUPPORT_EVM } from '../config'
 import { dialog, toast } from './feedback'
+import { t as tr } from '../i18n'
 
 /** The tip address, only if it really looks like one. */
 export const supportAddress: string = /^0x[0-9a-fA-F]{40}$/.test(SUPPORT_EVM.trim()) ? SUPPORT_EVM.trim() : ''
@@ -8,16 +9,16 @@ export const supportAddress: string = /^0x[0-9a-fA-F]{40}$/.test(SUPPORT_EVM.tri
 export async function openSupport(): Promise<void> {
   if (!supportAddress) return
   const ok = await dialog({
-    title: 'Apoya Grafito ☕',
+    title: tr('Apoya Grafito ☕'),
     message:
-      'Grafito es gratis y lo seguirá siendo. Si te sirve y quieres invitarme un café, envía USDT o USDC a esta dirección. ' +
-      'Usa Arbitrum, Base o Polygon, donde la comisión es de centavos. Es la misma dirección en cualquier red EVM. ¡Gracias!',
+      tr('Grafito es gratis y lo seguirá siendo. Si te sirve y quieres invitarme un café, envía USDT o USDC a esta dirección.') + ' ' +
+      tr('Usa Arbitrum, Base o Polygon, donde la comisión es de centavos. Es la misma dirección en cualquier red EVM. ¡Gracias!'),
     input: supportAddress,
-    ok: 'Copiar dirección'
+    ok: tr('Copiar dirección')
   })
   if (ok === null) return
-  if (await copy(supportAddress)) toast('Dirección copiada. ¡Gracias!')
-  else toast('No se pudo copiar: selecciona la dirección y cópiala a mano.', 'error')
+  if (await copy(supportAddress)) toast(tr('Dirección copiada. ¡Gracias!'))
+  else toast(tr('No se pudo copiar: selecciona la dirección y cópiala a mano.'), 'error')
 }
 
 /** Clipboard API first; the old selection trick where it is blocked (embedded views, older Safari). */

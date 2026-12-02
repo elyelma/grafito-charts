@@ -2,6 +2,7 @@ import type { DrawingManager } from '../chart/drawings'
 import { TEXT_TOOLS, toolByName } from '../chart/overlays'
 import { icon } from './icons'
 import { panelHeader, Popup } from './popup'
+import { t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -28,14 +29,14 @@ export class DrawingList {
     const scroll = p.querySelector('.panel-body')?.scrollTop ?? 0
     p.innerHTML = ''
     const items = this.dm.list()
-    p.appendChild(panelHeader(`Dibujos de este símbolo · ${items.length}`, () => this.popup.close()))
+    p.appendChild(panelHeader(tr('Dibujos de este símbolo · {n}', { n: items.length }), () => this.popup.close()))
     const body = document.createElement('div')
     body.className = 'panel-body'
     p.appendChild(body)
     if (!items.length) {
       const e = document.createElement('div')
       e.className = 'panel-empty'
-      e.textContent = 'Todavía no hay dibujos aquí. Abre Dibujos y empieza.'
+      e.textContent = tr('Todavía no hay dibujos aquí. Abre Dibujos y empieza.')
       body.appendChild(e)
       return
     }
@@ -48,7 +49,7 @@ export class DrawingList {
       sw.style.background = look.color
       const main = document.createElement('button')
       main.className = 'dl-main'
-      main.dataset.tip = 'Ir al dibujo'
+      main.dataset.tip = tr('Ir al dibujo')
       main.innerHTML = icon(o.name, 16)
       const label = document.createElement('span')
       label.className = 'dl-label'
@@ -73,9 +74,9 @@ export class DrawingList {
       row.append(
         sw,
         main,
-        btn(o.visible ? 'eye' : 'eyeOff', o.visible ? 'Ocultar' : 'Mostrar', !o.visible, () => this.dm.setVisible(o.id, !o.visible)),
-        btn(o.lock ? 'lock' : 'unlock', o.lock ? 'Desbloquear' : 'Bloquear', o.lock, () => this.dm.setLocked(o.id, !o.lock)),
-        btn('trash', 'Borrar', false, () => this.dm.removeById(o.id), 'del')
+        btn(o.visible ? 'eye' : 'eyeOff', o.visible ? tr('Ocultar') : tr('Mostrar'), !o.visible, () => this.dm.setVisible(o.id, !o.visible)),
+        btn(o.lock ? 'lock' : 'unlock', o.lock ? tr('Desbloquear') : tr('Bloquear'), o.lock, () => this.dm.setLocked(o.id, !o.lock)),
+        btn('trash', tr('Borrar'), false, () => this.dm.removeById(o.id), 'del')
       )
       body.appendChild(row)
     }

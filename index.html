@@ -54,6 +54,7 @@
       <button class="icon-btn" id="settingsBtn" data-tip="Ajustes"></button>
       <button class="icon-btn" id="shotBtn" data-tip="Guardar imagen"></button>
       <button class="icon-btn" id="listBtn" data-tip="Mi lista"></button>
+      <button class="lang-btn" id="langBtn"></button>
     </header>
 
     <main class="workspace">
@@ -87,6 +88,7 @@
     <div class="panel draw-list" id="drawingList" hidden></div>
     <div class="panel draw-settings" id="drawSettings" hidden></div>
     <div class="panel center-panel shortcuts-panel" id="shortcutsPanel" hidden></div>
+    <div class="panel lang-panel" id="langPanel" hidden></div>
 
     <div class="modal-backdrop" id="searchModal" hidden>
       <div class="modal search-modal" role="dialog" aria-label="Buscar símbolo">
@@ -97,6 +99,7 @@
           <button class="x-btn" id="searchClose" data-tip="Cerrar (Esc)"></button>
         </div>
         <div class="chips" id="searchChips"></div>
+        <div class="chips providers" id="searchProviders"></div>
         <div class="results" id="searchResults"></div>
         <div class="search-foot" id="searchFoot"></div>
       </div>

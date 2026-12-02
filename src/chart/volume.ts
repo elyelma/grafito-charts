@@ -1,5 +1,6 @@
 import { registerIndicator, type Chart } from 'klinecharts'
 import { alpha, COLORS } from './theme'
+import { t as tr } from '../i18n'
 
 /**
  * Volume drawn inside the price pane: quiet bars along the bottom with their
@@ -21,7 +22,7 @@ interface Vol {
 
 registerIndicator<Vol>({
   name: NAME,
-  shortName: 'Vol',
+  shortName: tr('Vol'),
   minValue: 0,
   precision: 0,
   shouldFormatBigNumber: true,

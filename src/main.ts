@@ -27,6 +27,12 @@ import { openSupport, supportAddress } from './ui/support'
 import { Replay } from './ui/replay'
 import { TimeframePicker } from './ui/tfPicker'
 import { formatPrice, Watchlist } from './ui/watchlist'
+import { locale, marketName, t as tr, translatePage } from './i18n'
+import { LanguagePicker } from './ui/language'
+
+// The texts written in index.html, in the interface's language.
+translatePage(document.body)
+new LanguagePicker()
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -117,13 +123,13 @@ function showLoadError(m: Market, err: Error): void {
   const card = document.createElement('div')
   card.className = 'load-error'
   const title = document.createElement('b')
-  title.textContent = offline ? 'Sin conexión a internet' : blocked ? `${src} no está disponible desde tu región` : `No pudimos cargar ${m.ticker}`
+  title.textContent = offline ? tr('Sin conexión a internet') : blocked ? tr('{src} no está disponible desde tu región', { src }) : tr('No pudimos cargar {ticker}', { ticker: m.ticker })
   const msg = document.createElement('p')
   msg.textContent = offline
-    ? 'Los dibujos siguen a salvo. Cuando vuelva la conexión, recarga el gráfico.'
+    ? tr('Los dibujos siguen a salvo. Cuando vuelva la conexión, recarga el gráfico.')
     : alternatives.length
-      ? 'Puedes ver el mismo activo desde otra fuente:'
-      : `${src} no respondió (${err.message}). Prueba de nuevo en un momento.`
+      ? tr('Puedes ver el mismo activo desde otra fuente:')
+      : tr('{src} no respondió ({error}). Prueba de nuevo en un momento.', { src, error: err.message })
   card.append(title, msg)
   const actions = document.createElement('div')
   actions.className = 'load-error-actions'
@@ -136,9 +142,9 @@ function showLoadError(m: Market, err: Error): void {
   }
   const retry = document.createElement('button')
   retry.className = 'btn ghost'
-  retry.textContent = 'Reintentar'
+  retry.textContent = tr('Reintentar')
   retry.onclick = () => {
-    setStatus('Cargando velas…')
+    setStatus(tr('Cargando velas…'))
     chart.resetData()
   }
   actions.appendChild(retry)
@@ -152,13 +158,13 @@ chart.setDataLoader({
     const m = market
     const t = tf
     if (replay.active) {
-      if (type === 'init') setStatus('Preparando el replay…')
+      if (type === 'init') setStatus(tr('Preparando el replay…'))
       try {
         const r = await replay.getBars(type, timestamp)
         if (token !== loadToken) return
         callback(r.bars, r.more)
         if (type === 'init') {
-          setStatus(r.bars.length === 0 ? `Sin velas de ${m.ticker} en ${t.label} para ese momento.` : null)
+          setStatus(r.bars.length === 0 ? tr('Sin velas de {ticker} en {tf} para ese momento.', { ticker: m.ticker, tf: t.label }) : null)
           drawings.dataReady()
         }
       } catch (err) {
@@ -176,7 +182,7 @@ chart.setDataLoader({
       callback([], { backward: false, forward: true })
       return
     }
-    if (type === 'init') setStatus(isBuilt(m, t) ? `Armando velas de ${t.label}…` : 'Cargando velas…')
+    if (type === 'init') setStatus(isBuilt(m, t) ? tr('Armando velas de {tf}…', { tf: t.label }) : tr('Cargando velas…'))
     try {
       const before = type === 'forward' ? timestamp : null
       let bars = await loadBars(m, t, before, type === 'init' ? 600 : 800)
@@ -184,7 +190,7 @@ chart.setDataLoader({
       if (before !== null) bars = bars.filter(b => b.timestamp < before)
       callback(bars, { forward: bars.length > 0, backward: false })
       if (type === 'init') {
-        setStatus(bars.length === 0 ? 'Sin datos para este mercado y temporalidad.' : null)
+        setStatus(bars.length === 0 ? tr('Sin datos para este mercado y temporalidad.') : null)
         lastBar = bars[bars.length - 1] ?? null
         renderQuote()
         drawings.dataReady()
@@ -240,13 +246,13 @@ const drawings = new DrawingManager(chart, {
     drawingSettings.selectionChanged()
   },
   onToolDone: () => dock.select('cursor'),
-  onTextRequest: current => dialog({ title: 'Texto', input: current, ok: 'Listo' }),
+  onTextRequest: current => dialog({ title: tr('Texto'), input: current, ok: tr('Listo') }),
   onContextMenu: o => drawingMenu.open(o),
   onSettings: () => drawingSettings.open(),
   onSaveError: () => {
     if (saveErrorShown) return
     saveErrorShown = true
-    toast('No se pudieron guardar tus dibujos en este navegador (¿espacio lleno o modo privado?). Descarga un respaldo desde Ajustes.', 'error', 10000)
+    toast(tr('No se pudieron guardar tus dibujos en este navegador (¿espacio lleno o modo privado?). Descarga un respaldo desde Ajustes.'), 'error', 10000)
   }
 })
 let saveErrorShown = false
@@ -283,7 +289,7 @@ function renderQuote(): void {
   const ch = $('quoteChange')
   // The 24h change is today's: it says nothing about a candle in a replay.
   if (replay.active) {
-    ch.textContent = 'Replay'
+    ch.textContent = tr('Replay')
     ch.className = 'quote-change replay'
     return
   }
@@ -294,24 +300,24 @@ function renderQuote(): void {
 function renderHeader(): void {
   $('symTicker').textContent = market.ticker
   const perp247 = market.kind === 'perp' && market.category !== 'crypto'
-  $('symSrc').textContent = `${adapterOf(market.source).label} · ${market.name}` + (perp247 ? ' · perpetuo 24/7' : '')
+  $('symSrc').textContent = `${adapterOf(market.source).label} · ${marketName(market.name)}` + (perp247 ? ' · ' + tr('perpetuo 24/7') : '')
   $('symbolBtn').title = perp247
-    ? 'Contrato perpetuo: sigue al precio del subyacente y cotiza también cuando su mercado está cerrado. (Ctrl+K para buscar)'
-    : 'Buscar símbolo (Ctrl+K)'
+    ? tr('Contrato perpetuo: sigue al precio del subyacente y cotiza también cuando su mercado está cerrado. (Ctrl+K para buscar)')
+    : tr('Buscar símbolo (Ctrl+K)')
   tfPicker.setCurrent(tf)
   // Source and a plain-words disclaimer, always on screen.
   const note = $('tbNote')
-  note.textContent = `Datos de ${adapterOf(market.source).label}${perp247 ? ' (perpetuo)' : ''} · Solo información, no es asesoría financiera · `
+  note.textContent = tr(perp247 ? 'Datos de {src} (perpetuo)' : 'Datos de {src}', { src: adapterOf(market.source).label }) + ' · ' + tr('Solo información, no es asesoría financiera') + ' · '
   const terms = document.createElement('a')
   terms.href = '/legal/terminos.html'
   terms.target = '_blank'
   terms.rel = 'noopener'
-  terms.textContent = 'Términos'
+  terms.textContent = tr('Términos')
   note.appendChild(terms)
   if (supportAddress) {
     const tip = document.createElement('a')
     tip.href = '#'
-    tip.textContent = 'Apoya ☕'
+    tip.textContent = tr('Apoya ☕')
     tip.onclick = e => {
       e.preventDefault()
       void openSupport()
@@ -321,7 +327,7 @@ function renderHeader(): void {
   const star = $('starBtn')
   star.innerHTML = icon('star')
   star.classList.toggle('on', watchlist.has(market.id))
-  star.title = watchlist.has(market.id) ? 'Quitar de la lista' : 'Añadir a la lista'
+  star.title = watchlist.has(market.id) ? tr('Quitar de la lista') : tr('Añadir a la lista')
   star.setAttribute('aria-label', star.title)
   star.setAttribute('aria-pressed', String(watchlist.has(market.id)))
   document.title = `${market.ticker} · Grafito`
@@ -447,7 +453,7 @@ void loadAllMarkets().then(({ markets, failed }) => {
   if (pendingHashId) {
     const m = markets.find(x => x.id === pendingHashId)
     pendingHashId = null
-    if (!m) toast('No encontramos el mercado del enlace; te mostramos el último que abriste.', 'info', 6000)
+    if (!m) toast(tr('No encontramos el mercado del enlace; te mostramos el último que abriste.'), 'info', 6000)
     void setMarket(m ?? market)
   }
   // A blocked or down source is simply left out; the search footer says so.
@@ -511,7 +517,7 @@ async function snapshot(): Promise<void> {
   g.fillText(label, 40 + g.measureText('Grafito').width + 14, mid)
   g.textAlign = 'right'
   g.fillStyle = COLORS.text
-  g.fillText(new Date().toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }), w - 14, mid)
+  g.fillText(new Date().toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }), w - 14, mid)
   // A blob URL (not a data: URL) so large high-DPI images still download.
   const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/png'))
   if (!blob) throw new Error('canvas')
@@ -521,7 +527,7 @@ async function snapshot(): Promise<void> {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
-$('shotBtn').onclick = () => void snapshot().catch(() => toast('No se pudo crear la imagen.', 'error'))
+$('shotBtn').onclick = () => void snapshot().catch(() => toast(tr('No se pudo crear la imagen.'), 'error'))
 
 // --------------------------------------------------------------- keyboard --
 
@@ -612,8 +618,8 @@ function maybeRemindBackup(count: number): void {
   if (now - lastBackup < 14 * 86_400_000 || now - lastRemind < 7 * 86_400_000) return
   localStorage.setItem(REMIND_KEY, String(now))
   toast(
-    `Ya tienes ${count} dibujos aquí. Tus dibujos viven solo en este navegador: descarga un respaldo de vez en cuando desde Ajustes.` +
-      (isSafari ? ' En Safari, instala Grafito en tu inicio para que no se borren tras 7 días sin visitarlo.' : ''),
+    tr('Ya tienes {n} dibujos aquí. Tus dibujos viven solo en este navegador: descarga un respaldo de vez en cuando desde Ajustes.', { n: count }) +
+      (isSafari ? tr(' En Safari, instala Grafito en tu inicio para que no se borren tras 7 días sin visitarlo.') : ''),
     'info',
     12000
   )
@@ -630,13 +636,13 @@ function setLive(state: 'live' | 'reconnecting' | 'offline'): void {
 function renderLiveDot(): void {
   if (replay.active) {
     liveDot.className = 'live-dot replay'
-    liveDot.dataset.tip = 'Replay: velas del pasado, sin precios en vivo'
+    liveDot.dataset.tip = tr('Replay: velas del pasado, sin precios en vivo')
     return
   }
   const state = liveState
   liveDot.className = `live-dot ${state ?? ''}`
   liveDot.dataset.tip =
-    state === 'live' ? 'En vivo: precios en tiempo real' : state === 'offline' ? 'Sin conexión a internet' : state ? 'Reconectando con el exchange…' : 'Conectando…'
+    state === 'live' ? tr('En vivo: precios en tiempo real') : state === 'offline' ? tr('Sin conexión a internet') : state ? tr('Reconectando con el exchange…') : tr('Conectando…')
 }
 let resyncTimer: ReturnType<typeof setTimeout> | null = null
 liveEvents.addEventListener('open', e => {
@@ -662,14 +668,14 @@ const WELCOME_KEY = 'chartit:welcome-seen'
 if (!localStorage.getItem(WELCOME_KEY)) {
   const w = $('welcome')
   w.innerHTML = `
-    <div class="welcome-head">${LOGO}<b>Bienvenido a Grafito</b></div>
-    <p>Dibuja todo lo que quieras, sin límites. Gratis y sin cuenta.</p>
+    <div class="welcome-head">${LOGO}<b>${tr('Bienvenido a Grafito')}</b></div>
+    <p>${tr('Dibuja todo lo que quieras, sin límites. Gratis y sin cuenta.')}</p>
     <ul>
-      <li><b>Dibujos</b> abre todas las herramientas. Marca ${icon('star', 13)} las que más uses y quedan abajo.</li>
-      <li><kbd>Ctrl</kbd> <kbd>K</kbd> busca cualquier mercado: <i>oro</i>, <i>nasdaq</i>, <i>EURUSD</i>, <i>BTC</i>.</li>
-      <li>Tus dibujos se guardan en este navegador. Haz respaldos desde ${icon('gear', 13)} Ajustes.</li>
+      <li>${tr('<b>Dibujos</b> abre todas las herramientas. Marca {star} las que más uses y quedan abajo.', { star: icon('star', 13) })}</li>
+      <li>${tr('<kbd>Ctrl</kbd> <kbd>K</kbd> busca cualquier mercado: <i>oro</i>, <i>nasdaq</i>, <i>EURUSD</i>, <i>BTC</i>.')}</li>
+      <li>${tr('Tus dibujos se guardan en este navegador. Haz respaldos desde {gear} Ajustes.', { gear: icon('gear', 13) })}</li>
     </ul>
-    <div class="welcome-actions"><button class="btn primary" id="welcomeOk">Empezar a dibujar</button></div>`
+    <div class="welcome-actions"><button class="btn primary" id="welcomeOk">${tr('Empezar a dibujar')}</button></div>`
   w.hidden = false
   const close = () => {
     localStorage.setItem(WELCOME_KEY, '1')
@@ -711,7 +717,7 @@ if (hash) {
 applyTimezone()
 chart.setPeriod(tf.period)
 // A shared link to a market we do not know yet waits for the catalog (about a second).
-if (pendingHashId) setStatus('Buscando el mercado…')
+if (pendingHashId) setStatus(tr('Buscando el mercado…'))
 else void setMarket(market)
 
 window.addEventListener('hashchange', () => {

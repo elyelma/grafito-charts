@@ -6,6 +6,7 @@ import { Favorites } from './favorites'
 import { dialog } from './feedback'
 import { icon } from './icons'
 import { closeButton, panelHeader, placeBelow, Popup } from './popup'
+import { num, t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -80,7 +81,7 @@ export class Dock {
   }
 
   setCount(n: number): void {
-    this.countEl.innerHTML = `<b>${n.toLocaleString('es')}</b> dibujos · sin límite`
+    this.countEl.innerHTML = tr('<b>{n}</b> dibujos · sin límite', { n: num(n) })
     this.hideBtn.innerHTML = icon(this.dm.allHidden() ? 'eyeOff' : 'eye', 20)
     this.hideBtn.classList.toggle('on', this.dm.allHidden())
   }
@@ -106,20 +107,20 @@ export class Dock {
     if (!o) {
       const hint = document.createElement('span')
       hint.className = 'label'
-      hint.textContent = 'Próximo dibujo'
+      hint.textContent = tr('Próximo dibujo')
       add(hint)
     }
     for (const c of DRAW_COLORS) {
       const b = document.createElement('button')
       b.className = 'swatch' + (c.toLowerCase() === look.color.toLowerCase() ? ' on' : '')
       b.style.background = c
-      b.dataset.tip = 'Color'
+      b.dataset.tip = tr('Color')
       b.onclick = () => this.dm.restyleSelected({ color: c })
       add(b)
     }
     const custom = document.createElement('label')
     custom.className = 'swatch custom' + (DRAW_COLORS.some(c => c.toLowerCase() === look.color.toLowerCase()) ? '' : ' on')
-    custom.dataset.tip = 'Otro color'
+    custom.dataset.tip = tr('Otro color')
     const picker = document.createElement('input')
     picker.type = 'color'
     picker.value = look.color.length === 7 ? look.color : '#ffffff'
@@ -128,17 +129,17 @@ export class Dock {
     add(custom)
     sep()
     for (const w of [1, 2, 3, 4]) {
-      const b = this.pbtn(`<span class="weight" style="height:${w + 1}px"></span>`, `Grosor ${w}`, look.size === w)
+      const b = this.pbtn(`<span class="weight" style="height:${w + 1}px"></span>`, tr('Grosor {w}', { w }), look.size === w)
       b.onclick = () => this.dm.restyleSelected({ size: w })
       add(b)
     }
-    const dash = this.pbtn(icon('dash', 20), 'Línea punteada', look.dashed)
+    const dash = this.pbtn(icon('dash', 20), tr('Línea punteada'), look.dashed)
     dash.onclick = () => this.dm.restyleSelected({ dashed: !look.dashed })
     add(dash)
     const isText = o ? TEXT_TOOLS.has(o.name) : TEXT_TOOLS.has(this.tool)
     if (isText) {
       sep()
-      for (const [px, label] of [[12, 'Texto pequeño'], [14, 'Texto mediano'], [18, 'Texto grande'], [24, 'Texto muy grande']] as Array<[number, string]>) {
+      for (const [px, label] of [[12, tr('Texto pequeño')], [14, tr('Texto mediano')], [18, tr('Texto grande')], [24, tr('Texto muy grande')]] as Array<[number, string]>) {
         const b = this.pbtn(`<span style="font-size:${Math.round(px * 0.75)}px;font-weight:700">A</span>`, label, (look.textSize ?? 14) === px)
         b.onclick = () => this.dm.restyleSelected({ textSize: px })
         add(b)
@@ -147,20 +148,20 @@ export class Dock {
     if (o) {
       sep()
       if (this.onSettings) {
-        const gear = this.pbtn(icon('gear', 20), 'Ajustes de este dibujo (doble clic)', false)
+        const gear = this.pbtn(icon('gear', 20), tr('Ajustes de este dibujo (doble clic)'), false)
         gear.classList.add('gear')
         gear.onclick = () => this.onSettings?.()
         add(gear)
       }
       if (TEXT_TOOLS.has(o.name)) {
-        const ed = this.pbtn(icon('edit', 20), 'Editar texto', false)
+        const ed = this.pbtn(icon('edit', 20), tr('Editar texto'), false)
         ed.onclick = () => void this.dm.editSelectedText()
         add(ed)
       }
-      const lock = this.pbtn(icon(o.lock ? 'lock' : 'unlock', 20), o.lock ? 'Desbloquear' : 'Bloquear', o.lock)
+      const lock = this.pbtn(icon(o.lock ? 'lock' : 'unlock', 20), o.lock ? tr('Desbloquear') : tr('Bloquear'), o.lock)
       lock.onclick = () => this.dm.toggleLockSelected()
       add(lock)
-      const del = this.pbtn(icon('trash', 20), 'Borrar (Supr)', false)
+      const del = this.pbtn(icon('trash', 20), tr('Borrar (Supr)'), false)
       del.classList.add('danger')
       del.onclick = () => this.dm.removeSelected()
       add(del)
@@ -170,7 +171,7 @@ export class Dock {
       closeButton(() => {
         this.propsDismissed = true
         this.props.hidden = true
-      }, 'Ocultar esta barra')
+      }, tr('Ocultar esta barra'))
     )
   }
 
@@ -197,7 +198,7 @@ export class Dock {
 
   private buildStrip(): void {
     this.drawBtn = $<HTMLButtonElement>('drawBtn')
-    this.drawBtn.innerHTML = `${icon('draw', 18)}<span>Dibujos</span>`
+    this.drawBtn.innerHTML = `${icon('draw', 18)}<span>${tr('Dibujos')}</span>`
     this.renderStrip()
   }
 
@@ -243,37 +244,37 @@ export class Dock {
     this.actions.appendChild(this.countEl)
     this.actions.appendChild(vsep())
 
-    const magnet = this.actionBtn('magnet', 'Imán: pega los puntos a las velas (o mantén Ctrl)')
+    const magnet = this.actionBtn('magnet', tr('Imán: pega los puntos a las velas (o mantén Ctrl)'))
     magnet.classList.add('toggle')
     this.magnetBtn = magnet
     magnet.onclick = () => {
       this.dm.setMagnet(!this.dm.magnet)
       this.syncMagnet()
     }
-    const stay = this.actionBtn('stay', 'Seguir dibujando con la misma herramienta')
+    const stay = this.actionBtn('stay', tr('Seguir dibujando con la misma herramienta'))
     stay.classList.add('toggle')
     stay.onclick = () => {
       this.dm.stayInTool = !this.dm.stayInTool
       stay.classList.toggle('on', this.dm.stayInTool)
     }
-    this.hideBtn = this.actionBtn('eye', 'Ocultar / mostrar todos los dibujos')
+    this.hideBtn = this.actionBtn('eye', tr('Ocultar / mostrar todos los dibujos'))
     this.hideBtn.classList.add('toggle')
     this.hideBtn.onclick = () => this.dm.setAllVisible(this.dm.allHidden())
-    this.listButton = this.actionBtn('layers', 'Lista de dibujos')
+    this.listButton = this.actionBtn('layers', tr('Lista de dibujos'))
     this.listButton.classList.add('toggle')
     this.actions.appendChild(vsep())
-    this.actionBtn('undo', 'Deshacer', 'Ctrl+Z').onclick = () => this.dm.undo()
-    this.actionBtn('redo', 'Rehacer', 'Ctrl+Y').onclick = () => this.dm.redo()
+    this.actionBtn('undo', tr('Deshacer'), 'Ctrl+Z').onclick = () => this.dm.undo()
+    this.actionBtn('redo', tr('Rehacer'), 'Ctrl+Y').onclick = () => this.dm.redo()
     this.actions.appendChild(vsep())
-    const trash = this.actionBtn('trash', 'Borrar todos los dibujos de este símbolo')
+    const trash = this.actionBtn('trash', tr('Borrar todos los dibujos de este símbolo'))
     trash.classList.add('danger')
     trash.onclick = async () => {
       const n = this.dm.count()
       if (n === 0) return
       const ok = await dialog({
-        title: 'Borrar todos los dibujos',
-        message: `Se borrarán los ${n} dibujos de este símbolo. Puedes recuperarlos con Deshacer (Ctrl+Z) mientras no cambies de símbolo.`,
-        ok: 'Borrar todo',
+        title: tr('Borrar todos los dibujos'),
+        message: tr('Se borrarán los {n} dibujos de este símbolo. Puedes recuperarlos con Deshacer (Ctrl+Z) mientras no cambies de símbolo.', { n }),
+        ok: tr('Borrar todo'),
         danger: true
       })
       if (ok !== null) this.dm.clearAll()
@@ -286,7 +287,7 @@ export class Dock {
   private buildPalette(): void {
     this.paletteSearch = document.createElement('input')
     this.paletteSearch.type = 'search'
-    this.paletteSearch.placeholder = 'Buscar herramienta…'
+    this.paletteSearch.placeholder = tr('Buscar herramienta…')
     this.paletteSearch.className = 'panel-search'
     this.paletteSearch.oninput = () => this.renderPalette()
     this.paletteSearch.onkeydown = e => {
@@ -303,14 +304,14 @@ export class Dock {
         this.paletteSearch.focus()
       }
     })
-    this.palette.append(panelHeader('Herramientas de dibujo', () => this.popup.close()))
+    this.palette.append(panelHeader(tr('Herramientas de dibujo'), () => this.popup.close()))
     const searchWrap = document.createElement('div')
     searchWrap.className = 'panel-search-wrap'
     searchWrap.innerHTML = icon('search', 16)
     searchWrap.appendChild(this.paletteSearch)
     const hint = document.createElement('div')
     hint.className = 'panel-hint'
-    hint.innerHTML = `Toca ${icon('star', 13)} para tenerla siempre en la barra de abajo.`
+    hint.innerHTML = tr('Toca {star} para tenerla siempre en la barra de abajo.', { star: icon('star', 13) })
     this.paletteBody = document.createElement('div')
     this.paletteBody.className = 'panel-body'
     this.palette.append(searchWrap, hint, this.paletteBody)
@@ -341,7 +342,7 @@ export class Dock {
     if (!body.childElementCount) {
       const none = document.createElement('div')
       none.className = 'panel-empty'
-      none.textContent = 'Ninguna herramienta se llama así.'
+      none.textContent = tr('Ninguna herramienta se llama así.')
       body.appendChild(none)
     }
   }
@@ -355,7 +356,7 @@ export class Dock {
     const fav = this.favs.has(t.name)
     star.className = 'star-btn' + (fav ? ' on' : '')
     star.innerHTML = icon('star', 15)
-    star.dataset.tip = fav ? 'Quitar de la barra' : 'Tener siempre en la barra'
+    star.dataset.tip = fav ? tr('Quitar de la barra') : tr('Tener siempre en la barra')
     star.onclick = e => {
       e.stopPropagation()
       this.favs.toggle(t.name)

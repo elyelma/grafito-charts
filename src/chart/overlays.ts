@@ -1,5 +1,6 @@
 import { registerOverlay, type Coordinate, type OverlayFigure, type Point } from 'klinecharts'
 import { alpha, COLORS } from './theme'
+import { locale, t as tr } from '../i18n'
 
 /**
  * Grafito's own drawing tools, on top of the library's built-in ones
@@ -79,7 +80,7 @@ registerOverlay<string>({
   needDefaultXAxisFigure: false,
   needDefaultYAxisFigure: false,
   createPointFigures: ({ coordinates, overlay }) => {
-    const text = overlay.extendData || 'Texto'
+    const text = overlay.extendData || tr('Texto')
     return text.split('\n').map((line, i) => ({
       type: 'text',
       attrs: { x: coordinates[0].x, y: coordinates[0].y + i * 18, text: line, align: 'left', baseline: 'middle' },
@@ -107,7 +108,7 @@ registerOverlay({
     const precision = chart.getSymbol()?.pricePrecision ?? 2
     const color = diff >= 0 ? COLORS.up : COLORS.down
     const sign = diff >= 0 ? '+' : ''
-    const label = `${sign}${diff.toFixed(precision)}  (${sign}${pct.toFixed(2)}%)  ·  ${Math.abs(bars)} velas`
+    const label = `${sign}${diff.toFixed(precision)}  (${sign}${pct.toFixed(2)}%)  ·  ${tr('{n} velas', { n: Math.abs(bars) })}`
     const midX = (a.x + b.x) / 2
     const figures: OverlayFigure[] = [
       {
@@ -304,7 +305,7 @@ export function getFibLevels(): number[] {
  */
 export function parseFibLevels(text: string): number[] | { error: string } {
   const t = text.trim()
-  if (!t) return { error: 'Escribe al menos un nivel, por ejemplo 0, 0.5, 1.' }
+  if (!t) return { error: tr('Escribe al menos un nivel, por ejemplo 0, 0.5, 1.') }
   let tokens: string[]
   if (/;|,\s|\s/.test(t)) tokens = t.replace(/,\s+/g, ' ').split(/[;\s]+/).map(x => x.replace(',', '.'))
   else if (t.includes('.')) tokens = t.split(',')
@@ -316,11 +317,11 @@ export function parseFibLevels(text: string): number[] | { error: string } {
     if (!x) continue
     const pct = x.endsWith('%')
     const n = Number(pct ? x.slice(0, -1) : x) / (pct ? 100 : 1)
-    if (!Number.isFinite(n)) return { error: `"${x}" no es un número.` }
-    if (n < -5 || n > 10) return { error: `${x} está fuera de rango (usa valores entre -5 y 10).` }
+    if (!Number.isFinite(n)) return { error: tr('"{x}" no es un número.', { x }) }
+    if (n < -5 || n > 10) return { error: tr('{x} está fuera de rango (usa valores entre -5 y 10).', { x }) }
     out.push(n)
   }
-  if (!out.length) return { error: 'Escribe al menos un nivel, por ejemplo 0, 0.5, 1.' }
+  if (!out.length) return { error: tr('Escribe al menos un nivel, por ejemplo 0, 0.5, 1.') }
   return [...new Set(out)]
 }
 
@@ -484,7 +485,7 @@ registerOverlay({
       { type: 'line', attrs: { coordinates: [{ x: a.x, y: y0 }, { x: a.x, y: y1 }] }, styles: { color, size: 1 } },
       { type: 'line', attrs: { coordinates: [{ x: b.x, y: y0 }, { x: b.x, y: y1 }] }, styles: { color, size: 1 } },
       { type: 'line', attrs: { coordinates: [{ x: a.x, y: midY }, { x: b.x, y: midY }] }, styles: { color, size: 1 } },
-      label((a.x + b.x) / 2, y1, `${Math.abs(bars)} velas${ms ? ` · ${duration(ms)}` : ''}`, color, true)
+      label((a.x + b.x) / 2, y1, `${tr('{n} velas', { n: Math.abs(bars) })}${ms ? ` · ${duration(ms)}` : ''}`, color, true)
     ]
   }
 })
@@ -537,8 +538,8 @@ registerOverlay({
       zone(t.y, COLORS.up),
       zone(sY, COLORS.down),
       { type: 'line', attrs: { coordinates: [{ x: x0, y: e.y }, { x: x1, y: e.y }] }, styles: { color: COLORS.textStrong, size: 1 } },
-      tag(t.y, tUp, `${long ? 'Largo' : 'Corto'} · Objetivo ${target.toFixed(precision)} (${sign(pct(target))})`, COLORS.up),
-      tag(sY, !tUp, `Stop ${stop.toFixed(precision)} (${sign(pct(stop))})`, COLORS.down),
+      tag(t.y, tUp, `${long ? tr('Largo') : tr('Corto')} · ${tr('Objetivo')} ${target.toFixed(precision)} (${sign(pct(target))})`, COLORS.up),
+      tag(sY, !tUp, `${tr('Stop')} ${stop.toFixed(precision)} (${sign(pct(stop))})`, COLORS.down),
       {
         type: 'text',
         ignoreEvent: true,
@@ -579,7 +580,7 @@ export function priceUnit(price: number): PriceUnit {
 
 export function formatUnits(distance: number, unit: PriceUnit): string {
   const n = Math.abs(distance) / unit.size
-  return `${n.toLocaleString('es-MX', { maximumFractionDigits: n < 100 ? 1 : 0 })} ${unit.name}`
+  return `${n.toLocaleString(locale, { maximumFractionDigits: n < 100 ? 1 : 0 })} ${tr(unit.name)}`
 }
 
 /** Buy and sell planners. Not orders: Grafito never trades. */
@@ -654,8 +655,8 @@ function positionTemplate(name: string, long: boolean): void {
       })
       const tUp = ty < e.y
       figures.push(
-        tag(ty, tUp, `Objetivo ${target.toFixed(precision)} · ${formatUnits(reward, unit)} · ${sign(pct(target))}`, COLORS.up),
-        tag(sy, !tUp, `Stop ${stop.toFixed(precision)} · ${formatUnits(risk, unit)} · ${sign(pct(stop))}`, COLORS.down),
+        tag(ty, tUp, `${tr('Objetivo')} ${target.toFixed(precision)} · ${formatUnits(reward, unit)} · ${sign(pct(target))}`, COLORS.up),
+        tag(sy, !tUp, `${tr('Stop')} ${stop.toFixed(precision)} · ${formatUnits(risk, unit)} · ${sign(pct(stop))}`, COLORS.down),
         {
           type: 'text',
           ignoreEvent: true,
@@ -687,15 +688,15 @@ export interface ToolGroup {
 }
 
 export const TOOL_GROUPS: ToolGroup[] = [
-  { id: 'lines', label: 'Líneas' },
-  { id: 'hv', label: 'Horizontales y verticales' },
-  { id: 'channels', label: 'Canales y tridente' },
-  { id: 'fib', label: 'Fibonacci' },
-  { id: 'shapes', label: 'Formas' },
-  { id: 'free', label: 'Mano alzada' },
-  { id: 'text', label: 'Texto y notas' },
-  { id: 'marks', label: 'Señales' },
-  { id: 'measure', label: 'Medición' }
+  { id: 'lines', label: tr('Líneas') },
+  { id: 'hv', label: tr('Horizontales y verticales') },
+  { id: 'channels', label: tr('Canales y tridente') },
+  { id: 'fib', label: tr('Fibonacci') },
+  { id: 'shapes', label: tr('Formas') },
+  { id: 'free', label: tr('Mano alzada') },
+  { id: 'text', label: tr('Texto y notas') },
+  { id: 'marks', label: tr('Señales') },
+  { id: 'measure', label: tr('Medición') }
 ]
 
 export interface ToolDef {
@@ -708,40 +709,40 @@ export interface ToolDef {
 
 /** Every tool, in palette order. `cursor` is not an overlay. */
 export const TOOLS: ToolDef[] = [
-  { name: 'cursor', label: 'Cursor', key: 'v' },
-  { name: 'segment', label: 'Línea', group: 'lines', key: 't' },
-  { name: 'rayLine', label: 'Rayo', group: 'lines', key: 'r' },
-  { name: 'straightLine', label: 'Línea extendida', group: 'lines', key: 'e' },
-  { name: 'ciArrow', label: 'Flecha', group: 'lines', key: 'a' },
-  { name: 'ciCrossLine', label: 'Cruz', group: 'lines' },
-  { name: 'horizontalStraightLine', label: 'Línea horizontal', group: 'hv', key: 'h' },
-  { name: 'horizontalRayLine', label: 'Rayo horizontal', group: 'hv', key: 'j' },
-  { name: 'horizontalSegment', label: 'Segmento horizontal', group: 'hv' },
-  { name: 'verticalStraightLine', label: 'Línea vertical', group: 'hv', key: 'l' },
-  { name: 'verticalRayLine', label: 'Rayo vertical', group: 'hv' },
-  { name: 'verticalSegment', label: 'Segmento vertical', group: 'hv' },
-  { name: 'priceLine', label: 'Marca de precio', group: 'hv', key: 'p' },
-  { name: 'parallelStraightLine', label: 'Canal paralelo', group: 'channels', key: 'c' },
-  { name: 'priceChannelLine', label: 'Canal de precio', group: 'channels' },
-  { name: 'ciPitchfork', label: 'Tridente (Andrews)', group: 'channels' },
-  { name: 'fibonacciLine', label: 'Retroceso de Fibonacci', group: 'fib', key: 'f' },
-  { name: 'ciFibExtension', label: 'Extensión de Fibonacci', group: 'fib' },
-  { name: 'ciRect', label: 'Rectángulo', group: 'shapes', key: 'g' },
-  { name: 'ciCircle', label: 'Círculo', group: 'shapes', key: 'o' },
-  { name: 'ciTriangle', label: 'Triángulo', group: 'shapes' },
-  { name: 'brush', label: 'Lápiz libre', group: 'free', key: 'b' },
-  { name: 'ciMarker', label: 'Rotulador', group: 'free', key: 'k' },
-  { name: 'ciText', label: 'Texto', group: 'text', key: 'x' },
-  { name: 'simpleAnnotation', label: 'Nota con flecha', group: 'text' },
-  { name: 'ciSignalUp', label: 'Señal arriba', group: 'marks' },
-  { name: 'ciSignalDown', label: 'Señal abajo', group: 'marks' },
-  { name: 'ciMeasure', label: 'Medir', group: 'measure', key: 'm' },
-  { name: 'ciPriceRange', label: 'Rango de precio', group: 'measure' },
-  { name: 'ciDateRange', label: 'Rango de fechas', group: 'measure' },
-  { name: 'ciLong', label: 'Posición de compra', group: 'measure', key: 'q' },
-  { name: 'ciShort', label: 'Posición de venta', group: 'measure', key: 'w' },
+  { name: 'cursor', label: tr('Cursor'), key: 'v' },
+  { name: 'segment', label: tr('Línea'), group: 'lines', key: 't' },
+  { name: 'rayLine', label: tr('Rayo'), group: 'lines', key: 'r' },
+  { name: 'straightLine', label: tr('Línea extendida'), group: 'lines', key: 'e' },
+  { name: 'ciArrow', label: tr('Flecha'), group: 'lines', key: 'a' },
+  { name: 'ciCrossLine', label: tr('Cruz'), group: 'lines' },
+  { name: 'horizontalStraightLine', label: tr('Línea horizontal'), group: 'hv', key: 'h' },
+  { name: 'horizontalRayLine', label: tr('Rayo horizontal'), group: 'hv', key: 'j' },
+  { name: 'horizontalSegment', label: tr('Segmento horizontal'), group: 'hv' },
+  { name: 'verticalStraightLine', label: tr('Línea vertical'), group: 'hv', key: 'l' },
+  { name: 'verticalRayLine', label: tr('Rayo vertical'), group: 'hv' },
+  { name: 'verticalSegment', label: tr('Segmento vertical'), group: 'hv' },
+  { name: 'priceLine', label: tr('Marca de precio'), group: 'hv', key: 'p' },
+  { name: 'parallelStraightLine', label: tr('Canal paralelo'), group: 'channels', key: 'c' },
+  { name: 'priceChannelLine', label: tr('Canal de precio'), group: 'channels' },
+  { name: 'ciPitchfork', label: tr('Tridente (Andrews)'), group: 'channels' },
+  { name: 'fibonacciLine', label: tr('Retroceso de Fibonacci'), group: 'fib', key: 'f' },
+  { name: 'ciFibExtension', label: tr('Extensión de Fibonacci'), group: 'fib' },
+  { name: 'ciRect', label: tr('Rectángulo'), group: 'shapes', key: 'g' },
+  { name: 'ciCircle', label: tr('Círculo'), group: 'shapes', key: 'o' },
+  { name: 'ciTriangle', label: tr('Triángulo'), group: 'shapes' },
+  { name: 'brush', label: tr('Lápiz libre'), group: 'free', key: 'b' },
+  { name: 'ciMarker', label: tr('Rotulador'), group: 'free', key: 'k' },
+  { name: 'ciText', label: tr('Texto'), group: 'text', key: 'x' },
+  { name: 'simpleAnnotation', label: tr('Nota con flecha'), group: 'text' },
+  { name: 'ciSignalUp', label: tr('Señal arriba'), group: 'marks' },
+  { name: 'ciSignalDown', label: tr('Señal abajo'), group: 'marks' },
+  { name: 'ciMeasure', label: tr('Medir'), group: 'measure', key: 'm' },
+  { name: 'ciPriceRange', label: tr('Rango de precio'), group: 'measure' },
+  { name: 'ciDateRange', label: tr('Rango de fechas'), group: 'measure' },
+  { name: 'ciLong', label: tr('Posición de compra'), group: 'measure', key: 'q' },
+  { name: 'ciShort', label: tr('Posición de venta'), group: 'measure', key: 'w' },
   // Earlier planner (long or short read from the target): still shown and editable, no longer offered.
-  { name: 'ciPosition', label: 'Posición (versión anterior)' }
+  { name: 'ciPosition', label: tr('Posición (versión anterior)') }
 ]
 
 /** Tools whose drawing asks for a text. */

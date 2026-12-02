@@ -70,9 +70,10 @@ Del 24 al 28 nov 2026. 14 commits en `elyelma/chart-it`, versión `0.1.0`.
    - Safari;
    - acceso desde EE. UU. con VPN.
 5. **Dibujo táctil:** dibujar con el dedo en celular y tablet.
-6. **Inglés:** idioma según el navegador. Duplica el público posible.
+6. ✅ **Idiomas** (1 dic 2026): ES, EN, JP, CN, RU y PT, con el botón a la derecha de la lista; al entrar por primera vez se usa el idioma del navegador. Cambia solo la interfaz: los datos de los mercados y la página legal siguen igual.
 7. ✅ **Replay** (29 nov 2026): volver a una vela del pasado (clic en el gráfico, fecha o al azar) y avanzar vela a vela o en reproducción, de 0,5 a 16 velas por segundo. Mantiene el momento al cambiar de mercado o temporalidad. Oculta los dibujos previos que tocan fechas posteriores al inicio, durante todo el replay (sin guardarlos como ocultos); lo dibujado en el replay se queda. Atajos: Shift R, Espacio, ← →.
-8. Pendientes chicos del backlog:
+8. ✅ **Buscador y lista** (1 dic 2026): filtro por proveedor (Hyperliquid, Binance, Bybit), resultados agrupados en ese orden; la lista se ordena arrastrando (en celular, desde el agarre ⠿).
+9. Pendientes chicos del backlog:
    - mostrar cada dibujo solo en ciertas temporalidades;
    - velas Heikin-Ashi;
    - seleccionar varios dibujos a la vez.

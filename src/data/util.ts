@@ -1,4 +1,5 @@
 import type { Category } from './types'
+import { t as tr } from '../i18n'
 
 /** "0.01000000" -> 2, "1" -> 0, "0.5" -> 1 */
 export function decimalsFromStep(step: string | number): number {
@@ -15,7 +16,7 @@ export async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
     const res = await fetch(url, { ...init, signal: ctrl.signal })
-    if (!res.ok) throw new Error(`HTTP ${res.status} en ${new URL(url).host}`)
+    if (!res.ok) throw new Error(tr('HTTP {status} en {host}', { status: res.status, host: new URL(url).host }))
     return (await res.json()) as T
   } finally {
     clearTimeout(timer)
@@ -88,13 +89,13 @@ export function classify(base: string, fallback: Category): Known {
 }
 
 export const CATEGORY_LABEL: Record<Category, string> = {
-  crypto: 'Cripto',
-  index: 'Índices',
-  metal: 'Metales',
-  energy: 'Energía',
-  agri: 'Agro',
-  fx: 'Forex',
-  stock: 'Acciones'
+  crypto: tr('Cripto'),
+  index: tr('Índices'),
+  metal: tr('Metales'),
+  energy: tr('Energía'),
+  agri: tr('Agro'),
+  fx: tr('Forex'),
+  stock: tr('Acciones')
 }
 
 // ---------------------------------------------------------------------------

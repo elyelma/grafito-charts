@@ -4,6 +4,7 @@ import { loadBars } from '../data/bars'
 import type { Market, Timeframe } from '../data/types'
 import { toast } from './feedback'
 import { icon } from './icons'
+import { locale, t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -49,8 +50,8 @@ export class Replay {
   private down: { x: number; y: number } | null = null
 
   constructor(private host: ReplayHost) {
-    this.btn.innerHTML = `${icon('replay', 18)}<span>Replay</span>`
-    this.btn.dataset.tip = 'Replay: vuelve a una vela del pasado y avanza vela a vela (Shift R)'
+    this.btn.innerHTML = `${icon('replay', 18)}<span>${tr('Replay')}</span>`
+    this.btn.dataset.tip = tr('Replay: vuelve a una vela del pasado y avanza vela a vela (Shift R)')
     this.btn.onclick = () => this.toggle()
     this.pick.innerHTML = '<div class="rp-shade"></div><div class="rp-line"></div>'
     const chartEl = $('chart')
@@ -172,7 +173,7 @@ export class Replay {
     if (!bar) {
       if (tape.finished) {
         this.pause()
-        toast('Llegaste al presente. Sal del replay para volver a los precios en vivo.', 'info', 5000)
+        toast(tr('Llegaste al presente. Sal del replay para volver a los precios en vivo.'), 'info', 5000)
       }
       // Otherwise the next candles are still on their way: the next tick shows them.
       this.render()
@@ -191,7 +192,7 @@ export class Replay {
   play(): void {
     if (!this.tape || this.timer) return
     if (this.tape.finished) {
-      toast('No hay velas más nuevas: elige otro inicio o sal del replay.', 'info')
+      toast(tr('No hay velas más nuevas: elige otro inicio o sal del replay.'), 'info')
       return
     }
     this.timer = setInterval(() => this.step(), 1000 / this.speed)
@@ -234,7 +235,7 @@ export class Replay {
     const daily = /[dwM]$/.test(t.id)
     const clock = daily ? Date.UTC(y, mo - 1, d) : new Date(y, mo - 1, d).getTime()
     if (clock > Date.now()) {
-      toast('Esa fecha todavía no llega.', 'info')
+      toast(tr('Esa fecha todavía no llega.'), 'info')
       return
     }
     const m = this.host.market()
@@ -245,11 +246,11 @@ export class Replay {
     try {
       await tape.seek(clock)
     } catch {
-      toast('No se pudieron cargar las velas de esa fecha. Prueba de nuevo.', 'error')
+      toast(tr('No se pudieron cargar las velas de esa fecha. Prueba de nuevo.'), 'error')
       return
     }
     if (tape.bars.length === 0) {
-      toast(`No hay velas de ${m.ticker} en ${t.label} para esa fecha en esta fuente.`, 'info', 6000)
+      toast(tr('No hay velas de {ticker} en {tf} para esa fecha en esta fuente.', { ticker: m.ticker, tf: t.label }), 'info', 6000)
       return
     }
     this.enter(tape)
@@ -371,39 +372,39 @@ export class Replay {
     b.appendChild(label)
 
     if (this.picking) {
-      label.innerHTML = `${icon('cut', 16)}<span>Haz clic en la vela donde empieza</span>`
+      label.innerHTML = `${icon('cut', 16)}<span>${tr('Haz clic en la vela donde empieza')}</span>`
       sep()
-      const rnd = button('dice', 'Una vela al azar', () => this.random(), 'text')
-      rnd.insertAdjacentHTML('beforeend', '<span>Al azar</span>')
+      const rnd = button('dice', tr('Una vela al azar'), () => this.random(), 'text')
+      rnd.insertAdjacentHTML('beforeend', `<span>${tr('Al azar')}</span>`)
       const date = document.createElement('input')
       date.type = 'date'
       date.className = 'rdate'
       date.max = new Date().toISOString().slice(0, 10)
-      date.title = 'Empezar en una fecha'
+      date.title = tr('Empezar en una fecha')
       if (this.tape) date.value = isoDay(this.tape.clock)
       date.onchange = () => {
         if (date.value) void this.goToDate(date.value)
       }
       b.appendChild(date)
       sep()
-      button('close', this.active ? 'Cancelar (Esc)' : 'Salir del replay (Esc)', () => (this.active ? this.cancelPick() : this.exit()))
+      button('close', this.active ? tr('Cancelar (Esc)') : tr('Salir del replay (Esc)'), () => (this.active ? this.cancelPick() : this.exit()))
       return
     }
 
     const tape = this.tape as ReplayTape
     const cur = tape.current
     const t = this.host.tf()
-    label.innerHTML = `<b>Replay</b><span class="rtime">${cur ? formatTime(cur.timestamp, t) : '—'}</span>`
+    label.innerHTML = `<b>${tr('Replay')}</b><span class="rtime">${cur ? formatTime(cur.timestamp, t) : '—'}</span>`
     sep()
-    button('cut', 'Elegir otro inicio', () => this.beginPick())
-    button('stepBack', 'Vela anterior (←)', () => this.stepBack())
-    button(this.timer ? 'pause' : 'play', this.timer ? 'Pausa (Espacio)' : 'Reproducir (Espacio)', () => this.togglePlay(), 'play')
-    const next = button('stepFwd', 'Siguiente vela (→)', () => this.step())
+    button('cut', tr('Elegir otro inicio'), () => this.beginPick())
+    button('stepBack', tr('Vela anterior (←)'), () => this.stepBack())
+    button(this.timer ? 'pause' : 'play', this.timer ? tr('Pausa (Espacio)') : tr('Reproducir (Espacio)'), () => this.togglePlay(), 'play')
+    const next = button('stepFwd', tr('Siguiente vela (→)'), () => this.step())
     if (tape.finished) next.disabled = true
     const sp = document.createElement('button')
     sp.className = 'rbtn speed'
-    sp.textContent = `${String(this.speed).replace('.', ',')}×`
-    sp.dataset.tip = `Velocidad: ${speedWords(this.speed)} (clic para cambiar)`
+    sp.textContent = `${this.speed.toLocaleString(locale)}×`
+    sp.dataset.tip = tr('Velocidad: {speed} (clic para cambiar)', { speed: speedWords(this.speed) })
     sp.onmousedown = e => e.preventDefault()
     sp.onclick = () => this.cycleSpeed()
     b.appendChild(sp)
@@ -413,12 +414,12 @@ export class Replay {
       h.className = 'rhidden'
       h.innerHTML = `${icon('eyeOff', 16)}<span>${hidden}</span>`
       h.dataset.tip = hidden === 1
-        ? '1 dibujo posterior al inicio está oculto. Vuelve a verse al salir del replay.'
-        : `${hidden} dibujos posteriores al inicio están ocultos. Vuelven a verse al salir del replay.`
+        ? tr('1 dibujo posterior al inicio está oculto. Vuelve a verse al salir del replay.')
+        : tr('{n} dibujos posteriores al inicio están ocultos. Vuelven a verse al salir del replay.', { n: hidden })
       b.appendChild(h)
     }
     sep()
-    button('close', 'Salir del replay y volver al vivo (Shift R)', () => this.exit(), 'exit')
+    button('close', tr('Salir del replay y volver al vivo (Shift R)'), () => this.exit(), 'exit')
   }
 }
 
@@ -428,13 +429,13 @@ function readSpeed(): number {
 }
 
 function speedWords(s: number): string {
-  return s < 1 ? `una vela cada ${1 / s} segundos` : s === 1 ? 'una vela por segundo' : `${s} velas por segundo`
+  return s < 1 ? tr('una vela cada {n} segundos', { n: 1 / s }) : s === 1 ? tr('una vela por segundo') : tr('{n} velas por segundo', { n: s })
 }
 
 /** Daily and longer candles start at 00:00 UTC; shorter ones are shown in local time. */
 function formatTime(ts: number, tf: Timeframe): string {
   const daily = /[dwM]$/.test(tf.id)
-  return new Date(ts).toLocaleString('es', daily
+  return new Date(ts).toLocaleString(locale, daily
     ? { dateStyle: 'medium', timeZone: 'UTC' }
     : { dateStyle: 'medium', timeStyle: 'short' })
 }

@@ -5,6 +5,7 @@ import type { Timeframe } from '../data/types'
 import { Favorites } from './favorites'
 import { icon } from './icons'
 import { panelHeader, placeBelow, Popup } from './popup'
+import { t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const CUSTOM_KEY = 'chartit:tf-custom'
@@ -91,17 +92,17 @@ export class TimeframePicker {
   // -------------------------------------------------------------- panel --
 
   private build(): void {
-    this.panel.append(panelHeader('Temporalidades', () => this.popup.close()))
+    this.panel.append(panelHeader(tr('Temporalidades'), () => this.popup.close()))
     const form = document.createElement('form')
     form.className = 'tf-add'
     this.input = document.createElement('input')
-    this.input.placeholder = 'Crea la tuya: 2m, 7H, 2D, 1S…'
+    this.input.placeholder = tr('Crea la tuya: 2m, 7H, 2D, 1S…')
     this.input.spellcheck = false
     this.input.autocomplete = 'off'
     const add = document.createElement('button')
     add.type = 'submit'
     add.className = 'btn primary'
-    add.innerHTML = `${icon('plus', 16)}<span>Añadir</span>`
+    add.innerHTML = `${icon('plus', 16)}<span>${tr('Añadir')}</span>`
     form.append(this.input, add)
     this.error = document.createElement('div')
     this.error.className = 'tf-error'
@@ -113,7 +114,7 @@ export class TimeframePicker {
     this.input.oninput = () => (this.error.hidden = true)
     const hint = document.createElement('div')
     hint.className = 'panel-hint'
-    hint.innerHTML = `m = minutos · H = horas · D = días · S = semanas · M = meses. Toca ${icon('star', 13)} para dejarla siempre visible arriba.`
+    hint.innerHTML = tr('m = minutos · H = horas · D = días · S = semanas · M = meses. Toca {star} para dejarla siempre visible arriba.', { star: icon('star', 13) })
     this.body = document.createElement('div')
     this.body.className = 'panel-body'
     this.panel.append(form, this.error, hint, this.body)
@@ -168,14 +169,14 @@ export class TimeframePicker {
     const star = document.createElement('button')
     star.className = 'star-btn' + (fav ? ' on' : '')
     star.innerHTML = icon('star', 16)
-    star.dataset.tip = fav ? 'Quitar de la barra' : 'Dejar siempre visible'
+    star.dataset.tip = fav ? tr('Quitar de la barra') : tr('Dejar siempre visible')
     star.onclick = () => this.favs.toggle(t.id)
     row.append(name, star)
     if (this.custom.includes(t.id)) {
       const del = document.createElement('button')
       del.className = 'star-btn del'
       del.innerHTML = icon('close', 14)
-      del.dataset.tip = 'Borrar esta temporalidad'
+      del.dataset.tip = tr('Borrar esta temporalidad')
       del.onclick = () => this.removeCustom(t.id)
       row.appendChild(del)
     }

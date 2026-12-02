@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n'
 /** Toasts, text/confirm dialog and hover tooltips. */
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -35,7 +36,7 @@ export function dialog(opts: DialogOpts): Promise<string | null> {
   const hasInput = opts.input !== undefined && opts.input !== null
   text.hidden = !hasInput
   text.value = hasInput ? (opts.input as string) : ''
-  okBtn.textContent = opts.ok ?? 'Aceptar'
+  okBtn.textContent = opts.ok ?? tr('Aceptar')
   okBtn.className = `btn ${opts.danger ? 'danger' : 'primary'}`
   root.hidden = false
   if (hasInput) text.focus()

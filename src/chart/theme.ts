@@ -1,4 +1,5 @@
 import { registerLocale, type DeepPartial, type Styles } from 'klinecharts'
+import { t as tr } from '../i18n'
 
 /** Same typeface as the interface, so the chart and the menus read as one product. */
 export const FONT = "'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
@@ -143,14 +144,14 @@ export const CHART_STYLES: DeepPartial<Styles> = {
 }
 
 registerLocale('es-MX', {
-  time: 'Hora ',
-  open: 'A ',
-  high: 'Máx ',
-  low: 'Mín ',
-  close: 'C ',
-  volume: 'Vol ',
-  turnover: 'Monto ',
-  change: 'Var ',
+  time: tr('Hora') + ' ',
+  open: tr('A') + ' ',
+  high: tr('Máx') + ' ',
+  low: tr('Mín') + ' ',
+  close: tr('C') + ' ',
+  volume: tr('Vol') + ' ',
+  turnover: tr('Monto') + ' ',
+  change: tr('Var') + ' ',
   second: 's',
   minute: '',
   hour: 'H',

@@ -3,6 +3,7 @@ import { hideVolume, showVolume } from '../chart/volume'
 import { Favorites } from './favorites'
 import { icon } from './icons'
 import { panelHeader, placeBelow, Popup } from './popup'
+import { t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -19,29 +20,29 @@ interface IndDef {
 }
 
 const CATALOG: IndDef[] = [
-  { name: 'VOL', label: 'Volumen', main: true },
-  { name: 'MA', label: 'Media móvil', main: true, params: ['Periodo 1', 'Periodo 2', 'Periodo 3', 'Periodo 4'] },
-  { name: 'EMA', label: 'Media exponencial', main: true, params: ['Periodo 1', 'Periodo 2', 'Periodo 3'] },
-  { name: 'SMA', label: 'Media suavizada', main: true, params: ['Periodo', 'Peso'] },
-  { name: 'BOLL', label: 'Bandas de Bollinger', main: true, params: ['Periodo', 'Desviaciones'] },
-  { name: 'SAR', label: 'Parabólico SAR', main: true, params: ['Inicio', 'Paso', 'Máximo'] },
-  { name: 'BBI', label: 'Índice alcista/bajista', main: true, params: ['P1', 'P2', 'P3', 'P4'] },
-  { name: 'RSI', label: 'Fuerza relativa', main: false, params: ['Periodo 1', 'Periodo 2', 'Periodo 3'] },
-  { name: 'MACD', label: 'MACD', main: false, params: ['Rápida', 'Lenta', 'Señal'] },
-  { name: 'KDJ', label: 'Estocástico', main: false, params: ['Periodo', 'K', 'D'] },
-  { name: 'CCI', label: 'Canal de materias primas', main: false, params: ['Periodo'] },
+  { name: 'VOL', label: tr('Volumen'), main: true },
+  { name: 'MA', label: tr('Media móvil'), main: true, params: [tr('Periodo 1'), tr('Periodo 2'), tr('Periodo 3'), tr('Periodo 4')] },
+  { name: 'EMA', label: tr('Media exponencial'), main: true, params: [tr('Periodo 1'), tr('Periodo 2'), tr('Periodo 3')] },
+  { name: 'SMA', label: tr('Media suavizada'), main: true, params: [tr('Periodo'), tr('Peso')] },
+  { name: 'BOLL', label: tr('Bandas de Bollinger'), main: true, params: [tr('Periodo'), tr('Desviaciones')] },
+  { name: 'SAR', label: tr('Parabólico SAR'), main: true, params: [tr('Inicio'), tr('Paso'), tr('Máximo')] },
+  { name: 'BBI', label: tr('Índice alcista/bajista'), main: true, params: ['P1', 'P2', 'P3', 'P4'] },
+  { name: 'RSI', label: tr('Fuerza relativa'), main: false, params: [tr('Periodo 1'), tr('Periodo 2'), tr('Periodo 3')] },
+  { name: 'MACD', label: 'MACD', main: false, params: [tr('Rápida'), tr('Lenta'), tr('Señal')] },
+  { name: 'KDJ', label: tr('Estocástico'), main: false, params: [tr('Periodo'), 'K', 'D'] },
+  { name: 'CCI', label: tr('Canal de materias primas'), main: false, params: [tr('Periodo')] },
   { name: 'WR', label: 'Williams %R', main: false, params: ['P1', 'P2', 'P3'] },
-  { name: 'DMI', label: 'Movimiento direccional', main: false, params: ['Periodo', 'ADX'] },
-  { name: 'OBV', label: 'Volumen en balance', main: false, params: ['Media'] },
-  { name: 'ROC', label: 'Tasa de cambio', main: false, params: ['Periodo', 'Media'] },
-  { name: 'MTM', label: 'Momentum', main: false, params: ['Periodo', 'Media'] },
-  { name: 'TRIX', label: 'TRIX', main: false, params: ['Periodo', 'Media'] },
-  { name: 'AO', label: 'Oscilador asombroso', main: false, params: ['Corta', 'Larga'] },
-  { name: 'BIAS', label: 'Desvío de la media', main: false, params: ['P1', 'P2', 'P3'] },
-  { name: 'PSY', label: 'Línea psicológica', main: false, params: ['Periodo', 'Media'] },
-  { name: 'VR', label: 'Ratio de volumen', main: false, params: ['Periodo', 'Media'] },
-  { name: 'PVT', label: 'Precio y volumen', main: false },
-  { name: 'EMV', label: 'Facilidad de movimiento', main: false, params: ['Periodo', 'Media'] }
+  { name: 'DMI', label: tr('Movimiento direccional'), main: false, params: [tr('Periodo'), 'ADX'] },
+  { name: 'OBV', label: tr('Volumen en balance'), main: false, params: [tr('Media')] },
+  { name: 'ROC', label: tr('Tasa de cambio'), main: false, params: [tr('Periodo'), tr('Media')] },
+  { name: 'MTM', label: 'Momentum', main: false, params: [tr('Periodo'), tr('Media')] },
+  { name: 'TRIX', label: 'TRIX', main: false, params: [tr('Periodo'), tr('Media')] },
+  { name: 'AO', label: tr('Oscilador asombroso'), main: false, params: [tr('Corta'), tr('Larga')] },
+  { name: 'BIAS', label: tr('Desvío de la media'), main: false, params: ['P1', 'P2', 'P3'] },
+  { name: 'PSY', label: tr('Línea psicológica'), main: false, params: [tr('Periodo'), tr('Media')] },
+  { name: 'VR', label: tr('Ratio de volumen'), main: false, params: [tr('Periodo'), tr('Media')] },
+  { name: 'PVT', label: tr('Precio y volumen'), main: false },
+  { name: 'EMV', label: tr('Facilidad de movimiento'), main: false, params: [tr('Periodo'), tr('Media')] }
 ]
 
 const byName = (n: string) => CATALOG.find(d => d.name === n)
@@ -78,7 +79,7 @@ export class IndicatorsPanel {
       }
     }
     const btn = $('indBtn')
-    btn.innerHTML = `${icon('fx')}<span>Indicadores</span>`
+    btn.innerHTML = `${icon('fx')}<span>${tr('Indicadores')}</span>`
     this.popup = new Popup(this.panel, [btn], {
       onOpen: () => {
         this.query = ''
@@ -135,7 +136,7 @@ export class IndicatorsPanel {
     const p = this.panel
     const hadFocus = document.activeElement?.classList.contains('panel-search')
     p.innerHTML = ''
-    p.appendChild(panelHeader('Indicadores', () => this.popup.close()))
+    p.appendChild(panelHeader(tr('Indicadores'), () => this.popup.close()))
 
     const wrap = document.createElement('div')
     wrap.className = 'panel-search-wrap'
@@ -143,7 +144,7 @@ export class IndicatorsPanel {
     const input = document.createElement('input')
     input.type = 'search'
     input.className = 'panel-search'
-    input.placeholder = 'Buscar indicador…'
+    input.placeholder = tr('Buscar indicador…')
     input.value = this.query
     input.oninput = () => {
       this.query = input.value
@@ -167,14 +168,14 @@ export class IndicatorsPanel {
         if (this.editing === d.name) body.appendChild(this.editor(d))
       }
     }
-    if (!q) section('En el gráfico', this.active.map(byName).filter((d): d is IndDef => !!d))
-    section('Favoritos', CATALOG.filter(d => this.favs.has(d.name) && (q ? match(d) : !this.active.includes(d.name))))
-    section('Sobre las velas', CATALOG.filter(d => d.main && !this.favs.has(d.name) && match(d) && (q || !this.active.includes(d.name))))
-    section('En panel aparte', CATALOG.filter(d => !d.main && !this.favs.has(d.name) && match(d) && (q || !this.active.includes(d.name))))
+    if (!q) section(tr('En el gráfico'), this.active.map(byName).filter((d): d is IndDef => !!d))
+    section(tr('Favoritos'), CATALOG.filter(d => this.favs.has(d.name) && (q ? match(d) : !this.active.includes(d.name))))
+    section(tr('Sobre las velas'), CATALOG.filter(d => d.main && !this.favs.has(d.name) && match(d) && (q || !this.active.includes(d.name))))
+    section(tr('En panel aparte'), CATALOG.filter(d => !d.main && !this.favs.has(d.name) && match(d) && (q || !this.active.includes(d.name))))
     if (!body.childElementCount) {
       const none = document.createElement('div')
       none.className = 'panel-empty'
-      none.textContent = 'Ningún indicador se llama así.'
+      none.textContent = tr('Ningún indicador se llama así.')
       body.appendChild(none)
     }
     if (hadFocus) {
@@ -198,7 +199,7 @@ export class IndicatorsPanel {
       const cfg = document.createElement('button')
       cfg.className = 'star-btn cfg' + (this.editing === d.name ? ' on-cfg' : '')
       cfg.innerHTML = icon('gear', 15)
-      cfg.dataset.tip = 'Parámetros'
+      cfg.dataset.tip = tr('Parámetros')
       cfg.onclick = () => {
         this.editing = this.editing === d.name ? null : d.name
         this.render()
@@ -209,7 +210,7 @@ export class IndicatorsPanel {
     const star = document.createElement('button')
     star.className = 'star-btn' + (fav ? ' on' : '')
     star.innerHTML = icon('star', 15)
-    star.dataset.tip = fav ? 'Quitar de favoritos' : 'Favorito'
+    star.dataset.tip = fav ? tr('Quitar de favoritos') : tr('Favorito')
     star.onclick = () => this.favs.toggle(d.name)
     row.appendChild(star)
     return row
@@ -239,7 +240,7 @@ export class IndicatorsPanel {
     const reset = document.createElement('button')
     reset.type = 'button'
     reset.className = 'btn ghost'
-    reset.textContent = 'Por defecto'
+    reset.textContent = tr('Por defecto')
     reset.onclick = () => {
       delete this.params[d.name]
       localStorage.setItem(PARAMS_KEY, JSON.stringify(this.params))
@@ -250,7 +251,7 @@ export class IndicatorsPanel {
     const ok = document.createElement('button')
     ok.type = 'submit'
     ok.className = 'btn primary'
-    ok.textContent = 'Aplicar'
+    ok.textContent = tr('Aplicar')
     actions.append(reset, ok)
     box.appendChild(actions)
     box.onsubmit = e => {

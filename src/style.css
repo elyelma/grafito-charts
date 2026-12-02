@@ -225,6 +225,24 @@ kbd {
 .wl-row:hover .wl-x { display: grid; place-items: center; }
 .wl-row:hover .wl-price, .wl-row:hover .wl-chg { visibility: hidden; }
 .wl-empty { color: var(--text-3); padding: 18px 12px; line-height: 1.6; }
+/* Drag a row to reorder the list. */
+.wl-row { padding-left: 20px; user-select: none; }
+.wl-grip {
+  position: absolute; left: 2px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 16px; height: 30px; color: var(--text-3); opacity: 0;
+  cursor: grab; touch-action: none; transition: opacity 0.12s;
+}
+.wl-row:hover .wl-grip { opacity: 0.8; }
+.wl-row.dragging {
+  background: var(--raised); cursor: grabbing; z-index: 2;
+  box-shadow: 0 0 0 1px var(--accent), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+.wl-row.dragging .wl-grip { opacity: 1; color: var(--accent-2); }
+.wl-body.sorting .wl-row:not(.dragging) { transition: none; }
+.wl-body.sorting .wl-row:hover:not(.dragging) { background: transparent; }
+.wl-body.sorting .wl-x { display: none !important; }
+.wl-body.sorting .wl-price, .wl-body.sorting .wl-chg { visibility: visible !important; }
+@media (pointer: coarse) { .wl-grip { opacity: 0.55; } }
 
 /* --------------------------------------------------------------- tooltip -- */
 .tip {
@@ -296,6 +314,27 @@ kbd {
 .props .pbtn.on { color: var(--accent-2); background: var(--accent-soft); }
 .props .pbtn.danger:hover { color: var(--down); }
 .props .weight { display: block; width: 16px; background: currentColor; border-radius: 2px; }
+
+/* -------------------------------------------------------------- language -- */
+.lang-btn {
+  height: 32px; min-width: 40px; margin-left: 4px; padding: 0 8px; flex: 0 0 auto;
+  border: 0; border-radius: var(--r-sm); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--text); font: 700 12.5px var(--font); letter-spacing: 0.04em; transition: background 0.12s, box-shadow 0.12s;
+}
+.lang-btn:hover { background: var(--hover); }
+.lang-btn.on { background: var(--press); box-shadow: inset 0 0 0 1px var(--accent); }
+.lang-panel { width: 240px; }
+.lang-list { display: flex; flex-direction: column; gap: 2px; }
+.lang-row {
+  display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text-2); font: 500 13.5px var(--font); text-align: left;
+}
+.lang-row:hover { background: var(--hover); color: var(--text); }
+.lang-row.on { color: var(--text); background: var(--press); }
+.lang-row svg { margin-left: auto; color: var(--accent-2); }
+.lang-code { width: 26px; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; color: var(--text-3); }
+.lang-row.on .lang-code { color: var(--accent-2); }
+.lang-note { margin: 8px 4px 2px; }
 
 /* ---------------------------------------------------------------- replay -- */
 .replay-bar {
@@ -523,6 +562,22 @@ kbd {
 .r-src.binance::before, .r-src.binance-futures::before { background: #f0b90b; }
 .r-src.bybit::before { background: #ff9c2e; }
 .r-src.hyperliquid::before { background: #5ee0c2; }
+.chips.providers { align-items: center; padding-top: 8px; padding-bottom: 8px; }
+.chips-label { color: var(--text-3); font-size: 11.5px; margin-right: 6px; }
+.chips button.prov { display: inline-flex; align-items: center; gap: 6px; }
+.chips button.prov::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
+.chips button.prov.hyperliquid::before { background: #5ee0c2; }
+.chips button.prov.binance::before { background: #f0b90b; }
+.chips button.prov.bybit::before { background: #ff9c2e; }
+.r-group {
+  display: flex; align-items: center; gap: 7px; padding: 10px 12px 5px;
+  color: var(--text-3); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.r-group:not(:first-child) { margin-top: 6px; border-top: 1px solid var(--hair); padding-top: 12px; }
+.r-group::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+.r-group.hyperliquid::before { background: #5ee0c2; }
+.r-group.binance::before { background: #f0b90b; }
+.r-group.bybit::before { background: #ff9c2e; }
 .search-foot { padding: 9px 18px; border-top: 1px solid var(--hair); color: var(--text-3); font-size: 11.5px; }
 .no-results { padding: 28px; text-align: center; color: var(--text-3); }
 
@@ -571,7 +626,7 @@ kbd {
   .topbar::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
   .tf-wrap { order: 3; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .tf-wrap::-webkit-scrollbar { display: none; }
-  #indBtn, #drawBtn, #replayBtn, #settingsBtn, #listBtn { order: 4; }
+  #indBtn, #drawBtn, #replayBtn, #settingsBtn, #listBtn, #langBtn { order: 4; }
   .tb-btn { padding: 0 8px; }
   .tb-btn span { display: none; }
   .sym-src { max-width: 120px; }

@@ -1,17 +1,22 @@
-import { adapterOf, searchMarkets } from '../data/registry'
+import { adapterOf, PROVIDERS, providerOf, searchMarkets, type ProviderId } from '../data/registry'
 import type { Market } from '../data/types'
 import { CATEGORY_LABEL } from '../data/util'
 import { icon } from './icons'
+import { marketName, num, t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
-const CHIPS: Array<[string, string]> = [['all', 'Todo'], ...Object.entries(CATEGORY_LABEL)]
+const CHIPS: Array<[string, string]> = [['all', tr('Todo')], ...Object.entries(CATEGORY_LABEL)]
+const PROVIDER_KEY = 'chartit:search-provider'
 
 export class SymbolSearch {
   private markets: Market[] = []
   private results: Market[] = []
   private active = 0
   private category = 'all'
+  private provider: ProviderId | 'all' = PROVIDERS.some(p => p.id === localStorage.getItem(PROVIDER_KEY))
+    ? (localStorage.getItem(PROVIDER_KEY) as ProviderId)
+    : 'all'
   private root = $('searchModal')
   private input = $<HTMLInputElement>('searchInput')
   private list = $('searchResults')
@@ -31,6 +36,26 @@ export class SymbolSearch {
         this.input.focus()
       }
       chips.appendChild(b)
+    }
+    // Which exchange: remembered, since people tend to stick to theirs.
+    const provs = $('searchProviders')
+    const lab = document.createElement('span')
+    lab.className = 'chips-label'
+    lab.textContent = tr('Proveedor')
+    provs.appendChild(lab)
+    for (const [id, label] of [['all', tr('Todos')], ...PROVIDERS.map(p => [p.id, p.label])] as Array<[ProviderId | 'all', string]>) {
+      const b = document.createElement('button')
+      b.textContent = label
+      b.dataset.prov = id
+      if (id !== 'all') b.className = `prov ${id}`
+      b.onclick = () => {
+        this.provider = id
+        localStorage.setItem(PROVIDER_KEY, id)
+        this.active = 0
+        this.render()
+        this.input.focus()
+      }
+      provs.appendChild(b)
     }
     this.input.addEventListener('input', () => {
       this.active = 0
@@ -64,9 +89,9 @@ export class SymbolSearch {
   setMarkets(ms: Market[], loading: boolean): void {
     this.markets = ms
     $('searchFoot').textContent = loading
-      ? 'Cargando catálogo de símbolos…'
-      : `${ms.length.toLocaleString('es')} mercados · ↑↓ para moverte, Enter para abrir` +
-        (this.unavailable.length ? ` · No disponible desde aquí: ${this.unavailable.join(', ')}` : '')
+      ? tr('Cargando catálogo de símbolos…')
+      : tr('{n} mercados · ↑↓ para moverte, Enter para abrir', { n: num(ms.length) }) +
+        (this.unavailable.length ? ' · ' + tr('No disponible desde aquí: {list}', { list: this.unavailable.join(', ') }) : '')
     if (!this.root.hidden) this.render()
   }
 
@@ -104,17 +129,28 @@ export class SymbolSearch {
 
   private render(): void {
     $('searchChips').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.classList.toggle('on', b.dataset.cat === this.category))
-    this.results = searchMarkets(this.markets, this.input.value, this.category)
+    $('searchProviders').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.classList.toggle('on', b.dataset.prov === this.provider))
+    this.results = searchMarkets(this.markets, this.input.value, this.category, this.provider)
     this.list.innerHTML = ''
     if (this.results.length === 0) {
       const div = document.createElement('div')
       div.className = 'no-results'
-      div.textContent = this.markets.length === 0 ? 'Cargando…' : 'Sin resultados. Prueba con otro nombre (ej. "oro", "nasdaq", "EURUSD").'
+      div.textContent = this.markets.length === 0 ? tr('Cargando…') : tr('Sin resultados. Prueba con otro nombre (ej. "oro", "nasdaq", "EURUSD").')
       this.list.appendChild(div)
       return
     }
     const frag = document.createDocumentFragment()
+    let group = ''
     this.results.forEach((m, i) => {
+      // A heading where each exchange's markets begin.
+      const p = providerOf(m.source)
+      if (p !== group) {
+        group = p
+        const h = document.createElement('div')
+        h.className = `r-group ${p}`
+        h.textContent = PROVIDERS.find(x => x.id === p)?.label ?? p
+        frag.appendChild(h)
+      }
       const row = document.createElement('div')
       row.className = 'result' + (i === this.active ? ' active' : '')
       const left = document.createElement('div')
@@ -123,7 +159,7 @@ export class SymbolSearch {
       t.textContent = m.ticker
       const n = document.createElement('span')
       n.className = 'r-name'
-      n.textContent = m.name
+      n.textContent = marketName(m.name)
       left.append(t, n)
       const cat = document.createElement('span')
       cat.className = 'r-cat'

@@ -7,6 +7,7 @@ import { drawingsDb } from '../store/db'
 import { dialog, toast } from './feedback'
 import { icon } from './icons'
 import { panelHeader, placeBelow, Popup } from './popup'
+import { num, t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const PREFS_KEY = 'chartit:prefs'
@@ -23,15 +24,15 @@ export interface Prefs {
 const DEFAULTS: Prefs = { candle: 'candle_solid', scale: 'normal', shareDrawings: true }
 
 const CANDLES: Array<[CandleType, string, string]> = [
-  ['candle_solid', 'Velas', 'ctCandles'],
-  ['candle_up_stroke', 'Huecas', 'ctHollow'],
-  ['ohlc', 'Barras', 'ctBars'],
-  ['area', 'Línea', 'ctArea']
+  ['candle_solid', tr('Velas'), 'ctCandles'],
+  ['candle_up_stroke', tr('Huecas'), 'ctHollow'],
+  ['ohlc', tr('Barras'), 'ctBars'],
+  ['area', tr('Línea'), 'ctArea']
 ]
 const SCALES: Array<[PriceScale, string]> = [
-  ['normal', 'Normal'],
-  ['logarithm', 'Logarítmica'],
-  ['percentage', 'Porcentaje']
+  ['normal', tr('Normal')],
+  ['logarithm', tr('Logarítmica')],
+  ['percentage', tr('Porcentaje')]
 ]
 
 export function readPrefs(): Prefs {
@@ -89,7 +90,7 @@ export class SettingsMenu {
   private render(): void {
     const p = this.panel
     p.innerHTML = ''
-    p.appendChild(panelHeader('Ajustes', () => this.popup.close()))
+    p.appendChild(panelHeader(tr('Ajustes'), () => this.popup.close()))
     const body = document.createElement('div')
     body.className = 'panel-body settings'
     p.appendChild(body)
@@ -100,7 +101,7 @@ export class SettingsMenu {
       body.appendChild(e)
     }
 
-    h('Tipo de gráfico')
+    h(tr('Tipo de gráfico'))
     const types = document.createElement('div')
     types.className = 'seg-grid'
     for (const [id, label, ic] of CANDLES) {
@@ -112,7 +113,7 @@ export class SettingsMenu {
     }
     body.appendChild(types)
 
-    h('Escala de precio')
+    h(tr('Escala de precio'))
     const scales = document.createElement('div')
     scales.className = 'seg'
     for (const [id, label] of SCALES) {
@@ -124,21 +125,21 @@ export class SettingsMenu {
     }
     body.appendChild(scales)
 
-    h('Niveles de Fibonacci')
+    h(tr('Niveles de Fibonacci'))
     const fib = document.createElement('form')
     fib.className = 'fib-form'
     const fibInput = document.createElement('input')
     fibInput.value = getFibLevels().join(', ')
     fibInput.spellcheck = false
-    fibInput.setAttribute('aria-label', 'Niveles de Fibonacci separados por coma')
+    fibInput.setAttribute('aria-label', tr('Niveles de Fibonacci separados por coma'))
     const fibOk = document.createElement('button')
     fibOk.type = 'submit'
     fibOk.className = 'btn'
-    fibOk.textContent = 'Aplicar'
+    fibOk.textContent = tr('Aplicar')
     const fibReset = document.createElement('button')
     fibReset.type = 'button'
     fibReset.className = 'btn ghost'
-    fibReset.textContent = 'Original'
+    fibReset.textContent = tr('Original')
     fibReset.onclick = () => {
       setFibLevels(DEFAULT_FIB_LEVELS)
       this.redrawFib()
@@ -151,47 +152,47 @@ export class SettingsMenu {
       setFibLevels(levels)
       this.redrawFib()
       this.render()
-      toast('Niveles actualizados en tus retrocesos (los que no tienen niveles propios en su ⚙).')
+      toast(tr('Niveles actualizados en tus retrocesos (los que no tienen niveles propios en su ⚙).'))
     }
     fib.append(fibInput, fibOk, fibReset)
     body.appendChild(fib)
 
-    h('Tus dibujos')
+    h(tr('Tus dibujos'))
     const note = document.createElement('p')
     note.className = 'settings-note'
-    note.textContent = 'Se guardan solo en este navegador. Haz un respaldo para llevarlos a otro equipo o no perderlos.'
+    note.textContent = tr('Se guardan solo en este navegador. Haz un respaldo para llevarlos a otro equipo o no perderlos.')
     body.appendChild(note)
     const share = document.createElement('button')
     share.className = 'menu-item switch-item'
     share.setAttribute('role', 'switch')
     share.setAttribute('aria-checked', String(this.prefs.shareDrawings))
-    share.innerHTML = `${icon('layers', 18)}<span class="mi-text"><span>Mismos dibujos en todas las fuentes</span><small>BTC de Binance, Bybit y Hyperliquid comparten dibujos</small></span><span class="switch${this.prefs.shareDrawings ? ' on' : ''}"></span>`
+    share.innerHTML = `${icon('layers', 18)}<span class="mi-text"><span>${tr('Mismos dibujos en todas las fuentes')}</span><small>${tr('BTC de Binance, Bybit y Hyperliquid comparten dibujos')}</small></span><span class="switch${this.prefs.shareDrawings ? ' on' : ''}"></span>`
     share.onclick = () => {
       this.set({ shareDrawings: !this.prefs.shareDrawings })
       this.hooks.onShareDrawings()
     }
     body.appendChild(share)
-    body.appendChild(this.item('download', 'Descargar respaldo', 'Dibujos, listas y favoritos en un archivo', () => void this.exportBackup()))
-    body.appendChild(this.item('upload', 'Restaurar respaldo', 'Desde un archivo .json de Grafito', () => this.pickBackup()))
+    body.appendChild(this.item('download', tr('Descargar respaldo'), tr('Dibujos, listas y favoritos en un archivo'), () => void this.exportBackup()))
+    body.appendChild(this.item('upload', tr('Restaurar respaldo'), tr('Desde un archivo .json de Grafito'), () => this.pickBackup()))
     const protectedNote = document.createElement('p')
     protectedNote.className = 'settings-note'
     body.appendChild(protectedNote)
     void navigator.storage?.persisted?.().then(ok => {
       protectedNote.textContent = ok
-        ? 'Almacenamiento protegido: el navegador no borrará tus dibujos para liberar espacio.'
-        : 'Almacenamiento no protegido: el navegador podría borrar tus dibujos si se queda sin espacio o si pasas días sin entrar. Haz respaldos.'
+        ? tr('Almacenamiento protegido: el navegador no borrará tus dibujos para liberar espacio.')
+        : tr('Almacenamiento no protegido: el navegador podría borrar tus dibujos si se queda sin espacio o si pasas días sin entrar. Haz respaldos.')
     })
 
-    h('Ayuda')
-    body.appendChild(this.item('keyboard', 'Atajos de teclado', '', () => {
+    h(tr('Ayuda'))
+    body.appendChild(this.item('keyboard', tr('Atajos de teclado'), '', () => {
       this.popup.close()
       this.hooks.onShortcuts()
     }, '?'))
     if (FEEDBACK_URL) {
-      body.appendChild(this.item('edit', 'Enviar comentarios', 'Ideas, errores, lo que quieras', () => window.open(FEEDBACK_URL, '_blank', 'noopener')))
+      body.appendChild(this.item('edit', tr('Enviar comentarios'), tr('Ideas, errores, lo que quieras'), () => window.open(FEEDBACK_URL, '_blank', 'noopener')))
     }
     if (supportAddress) {
-      body.appendChild(this.item('coffee', 'Apoya Grafito', 'Invítame un café en USDT o USDC', () => {
+      body.appendChild(this.item('coffee', tr('Apoya Grafito'), tr('Invítame un café en USDT o USDC'), () => {
         this.popup.close()
         void openSupport()
       }))
@@ -199,8 +200,8 @@ export class SettingsMenu {
     const legal = document.createElement('div')
     legal.className = 'settings-links'
     legal.innerHTML =
-      '<a href="/legal/terminos.html" target="_blank" rel="noopener">Términos y privacidad</a>' +
-      '<a href="/legal/licencias-terceros.txt" target="_blank" rel="noopener">Licencias</a>' +
+      `<a href="/legal/terminos.html" target="_blank" rel="noopener">${tr('Términos y privacidad')}</a>` +
+      `<a href="/legal/licencias-terceros.txt" target="_blank" rel="noopener">${tr('Licencias')}</a>` +
       `<span>Grafito ${__APP_VERSION__}</span>`
     body.appendChild(legal)
   }
@@ -226,7 +227,7 @@ export class SettingsMenu {
     try {
       entries = await drawingsDb.entries()
     } catch {
-      toast('No se pudieron leer tus dibujos para el respaldo. Inténtalo de nuevo.', 'error')
+      toast(tr('No se pudieron leer tus dibujos para el respaldo. Inténtalo de nuevo.'), 'error')
       return
     }
     const storage: Record<string, string> = {}
@@ -244,7 +245,7 @@ export class SettingsMenu {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
     localStorage.setItem('chartit:last-backup', String(Date.now()))
-    toast(`Respaldo descargado: ${count.toLocaleString('es')} dibujos en ${entries.length} símbolos.`)
+    toast(tr('Respaldo descargado: {n} dibujos en {s} símbolos.', { n: num(count), s: entries.length }))
   }
 
   private pickBackup(): void {
@@ -263,26 +264,26 @@ export class SettingsMenu {
     try {
       data = JSON.parse(await file.text())
     } catch {
-      toast('Ese archivo no es un respaldo válido.', 'error')
+      toast(tr('Ese archivo no es un respaldo válido.'), 'error')
       return
     }
     if ((data.app !== 'grafito' && data.app !== 'chart-it') || typeof data.drawings !== 'object' || !data.drawings) {
-      toast('Ese archivo no es un respaldo de Grafito.', 'error')
+      toast(tr('Ese archivo no es un respaldo de Grafito.'), 'error')
       return
     }
     const drawings = Object.entries(data.drawings).filter(([k, v]) => k.startsWith('market:') && Array.isArray(v))
     const count = drawings.reduce((n, [, v]) => n + (v as unknown[]).length, 0)
     const ok = await dialog({
-      title: 'Restaurar respaldo',
-      message: `Contiene ${count.toLocaleString('es')} dibujos en ${drawings.length} símbolos. Los dibujos de esos símbolos se reemplazarán; los demás no se tocan. También se restauran tu lista y tus favoritos.`,
-      ok: 'Restaurar'
+      title: tr('Restaurar respaldo'),
+      message: tr('Contiene {n} dibujos en {s} símbolos. Los dibujos de esos símbolos se reemplazarán; los demás no se tocan. También se restauran tu lista y tus favoritos.', { n: num(count), s: drawings.length }),
+      ok: tr('Restaurar')
     })
     if (ok === null) return
     this.hooks.beforeImport()
     try {
       for (const [k, v] of drawings) await drawingsDb.put(k, v)
     } catch {
-      toast('No se pudo restaurar el respaldo: el navegador no permitió guardar los dibujos.', 'error', 8000)
+      toast(tr('No se pudo restaurar el respaldo: el navegador no permitió guardar los dibujos.'), 'error', 8000)
       return
     }
     for (const [k, v] of Object.entries(data.storage ?? {})) {

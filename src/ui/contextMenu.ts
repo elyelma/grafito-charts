@@ -3,6 +3,7 @@ import type { DrawingManager } from '../chart/drawings'
 import { TEXT_TOOLS, toolByName } from '../chart/overlays'
 import { icon } from './icons'
 import { Popup } from './popup'
+import { t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -38,7 +39,7 @@ export class DrawingMenu {
     m.innerHTML = ''
     const title = document.createElement('div')
     title.className = 'cm-title'
-    title.textContent = toolByName(o.name)?.label ?? 'Dibujo'
+    title.textContent = toolByName(o.name)?.label ?? tr('Dibujo')
     m.appendChild(title)
     const item = (ic: string, label: string, run: () => void, key?: string, danger = false) => {
       const b = document.createElement('button')
@@ -55,16 +56,16 @@ export class DrawingMenu {
       s.className = 'cm-sep'
       m.appendChild(s)
     }
-    if (this.onSettings) item('gear', 'Ajustes…', () => this.onSettings?.())
-    if (TEXT_TOOLS.has(o.name)) item('edit', 'Editar texto', () => void this.dm.editSelectedText())
-    item('copy', 'Duplicar', () => this.dm.duplicateSelected(), 'Ctrl D')
-    item(o.lock ? 'unlock' : 'lock', o.lock ? 'Desbloquear' : 'Bloquear', () => this.dm.toggleLockSelected())
-    item('eyeOff', 'Ocultar', () => this.dm.hideSelected())
+    if (this.onSettings) item('gear', tr('Ajustes…'), () => this.onSettings?.())
+    if (TEXT_TOOLS.has(o.name)) item('edit', tr('Editar texto'), () => void this.dm.editSelectedText())
+    item('copy', tr('Duplicar'), () => this.dm.duplicateSelected(), 'Ctrl D')
+    item(o.lock ? 'unlock' : 'lock', o.lock ? tr('Desbloquear') : tr('Bloquear'), () => this.dm.toggleLockSelected())
+    item('eyeOff', tr('Ocultar'), () => this.dm.hideSelected())
     sep()
-    item('front', 'Traer al frente', () => this.dm.reorderSelected(true))
-    item('front', 'Enviar atrás', () => this.dm.reorderSelected(false))
+    item('front', tr('Traer al frente'), () => this.dm.reorderSelected(true))
+    item('front', tr('Enviar atrás'), () => this.dm.reorderSelected(false))
     sep()
-    item('trash', 'Borrar', () => this.dm.removeSelected(), 'Supr', true)
+    item('trash', tr('Borrar'), () => this.dm.removeSelected(), tr('Supr'), true)
 
     this.popup.open()
     const w = m.offsetWidth

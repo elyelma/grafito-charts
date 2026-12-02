@@ -65,14 +65,34 @@ const POPULAR = [
   'BNB', 'DOGE', 'ADA', 'LINK', 'AVAX', 'SUI', 'NVDA', 'TSLA', 'AAPL', 'QQQ', 'SPY', 'BRENTOIL', 'NATGAS', 'COPPER'
 ]
 
-const SOURCE_RANK: Record<SourceId, number> = { binance: 0, hyperliquid: 1, bybit: 2, 'binance-futures': 3 }
+/** The exchanges behind the sources, in the order search results list them. */
+export type ProviderId = 'hyperliquid' | 'binance' | 'bybit'
+export const PROVIDERS: Array<{ id: ProviderId; label: string; short: string }> = [
+  { id: 'hyperliquid', label: 'Hyperliquid', short: 'HL' },
+  { id: 'binance', label: 'Binance', short: 'BN' },
+  { id: 'bybit', label: 'Bybit', short: 'BY' }
+]
 
-/** Ranked search over the catalog. */
-export function searchMarkets(all: Market[], query: string, category: string, limit = 120): Market[] {
+export function providerOf(source: SourceId): ProviderId {
+  return source === 'binance-futures' ? 'binance' : source
+}
+
+const PROVIDER_RANK: Record<ProviderId, number> = { hyperliquid: 0, binance: 1, bybit: 2 }
+/** Within Binance, spot before the TradFi perps. */
+const SOURCE_RANK: Record<SourceId, number> = { hyperliquid: 0, binance: 0, 'binance-futures': 1, bybit: 0 }
+
+/**
+ * Search over the catalog, grouped by provider (Hyperliquid, Binance, Bybit)
+ * and ranked by how well each market matches inside its group. `provider`
+ * keeps one of them only; each group lists at most `limit` markets.
+ */
+export function searchMarkets(all: Market[], query: string, category: string, provider: ProviderId | 'all' = 'all', limit = 80): Market[] {
   const q = query.trim().toUpperCase().replace(/[\s/\-_]/g, '')
-  const scored: Array<{ m: Market; s: number }> = []
+  const scored: Array<{ m: Market; s: number; p: number }> = []
   for (const m of all) {
     if (category !== 'all' && m.category !== category) continue
+    const p = providerOf(m.source)
+    if (provider !== 'all' && p !== provider) continue
     let s: number
     if (!q) {
       const pop = POPULAR.indexOf((m.aliases[0] ?? m.ticker).toUpperCase())
@@ -89,8 +109,9 @@ export function searchMarkets(all: Market[], query: string, category: string, li
       else if (name.includes(query.trim().toUpperCase())) s = 40
       else continue
     }
-    scored.push({ m, s: s * 10 + SOURCE_RANK[m.source] })
+    scored.push({ m, s: s * 10 + SOURCE_RANK[m.source], p: PROVIDER_RANK[p] })
   }
-  scored.sort((a, b) => a.s - b.s || a.m.ticker.localeCompare(b.m.ticker))
-  return scored.slice(0, limit).map(x => x.m)
+  scored.sort((a, b) => a.p - b.p || a.s - b.s || a.m.ticker.localeCompare(b.m.ticker))
+  const taken = [0, 0, 0]
+  return scored.filter(x => taken[x.p]++ < limit).map(x => x.m)
 }

@@ -13,6 +13,7 @@ import {
 import { toast } from './feedback'
 import { icon } from './icons'
 import { panelHeader, Popup } from './popup'
+import { t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -77,7 +78,7 @@ export class DrawingSettings {
     const p = this.el
     p.innerHTML = ''
     if (!o) return
-    p.appendChild(panelHeader(`${toolByName(o.name)?.label ?? 'Dibujo'} · ajustes`, () => this.close()))
+    p.appendChild(panelHeader(tr('{name} · ajustes', { name: toolByName(o.name)?.label ?? tr('Dibujo') }), () => this.close()))
     const body = document.createElement('div')
     body.className = 'panel-body ds-body'
     p.appendChild(body)
@@ -95,7 +96,7 @@ export class DrawingSettings {
     if (TEXT_TOOLS.has(o.name)) {
       const b = document.createElement('button')
       b.className = 'btn ds-wide'
-      b.innerHTML = `${icon('edit', 16)}<span>Editar texto</span>`
+      b.innerHTML = `${icon('edit', 16)}<span>${tr('Editar texto')}</span>`
       b.onclick = () => {
         this.close()
         void this.dm.editSelectedText()
@@ -105,7 +106,7 @@ export class DrawingSettings {
     if (!body.children.length) {
       const e = document.createElement('p')
       e.className = 'settings-note'
-      e.textContent = 'Este dibujo no tiene ajustes propios. Color, grosor y estilo están en la barra de abajo.'
+      e.textContent = tr('Este dibujo no tiene ajustes propios. Color, grosor y estilo están en la barra de abajo.')
       body.appendChild(e)
     }
   }
@@ -134,7 +135,7 @@ export class DrawingSettings {
     if (extra) row.appendChild(extra)
     const ok = document.createElement('button')
     ok.className = 'btn primary'
-    ok.textContent = 'Aplicar'
+    ok.textContent = tr('Aplicar')
     ok.onclick = onApply
     row.appendChild(ok)
     body.appendChild(row)
@@ -155,21 +156,21 @@ export class DrawingSettings {
   private fibSection(body: HTMLElement, o: Overlay): void {
     const own = ownLevels(o.extendData)
     const fallback = o.name === 'fibonacciLine' ? globalFibLevels() : FIB_EXT
-    this.heading(body, 'Niveles de este dibujo')
+    this.heading(body, tr('Niveles de este dibujo'))
     const note = document.createElement('p')
     note.className = 'settings-note'
     note.textContent = own
-      ? 'Este dibujo usa sus propios niveles.'
+      ? tr('Este dibujo usa sus propios niveles.')
       : o.name === 'fibonacciLine'
-        ? 'Ahora usa los niveles de ⚙ Ajustes. Escribe otros para usarlos solo aquí.'
-        : 'Ahora usa los niveles habituales. Escribe otros para usarlos solo aquí.'
+        ? tr('Ahora usa los niveles de ⚙ Ajustes. Escribe otros para usarlos solo aquí.')
+        : tr('Ahora usa los niveles habituales. Escribe otros para usarlos solo aquí.')
     body.appendChild(note)
-    const field = this.input((own ?? fallback).join(', '), 'Niveles')
+    const field = this.input((own ?? fallback).join(', '), tr('Niveles'))
     field.classList.add('ds-full')
     body.appendChild(field)
     const reset = document.createElement('button')
     reset.className = 'btn ghost'
-    reset.textContent = 'Usar los habituales'
+    reset.textContent = tr('Usar los habituales')
     reset.disabled = !own
     reset.onclick = () => {
       this.dm.updateSelected({ extendData: null })
@@ -190,7 +191,7 @@ export class DrawingSettings {
     const entry0 = pts[0]?.value ?? 0
     const long = o.name === 'ciLong' || (o.name === 'ciPosition' && (pts[1]?.value ?? entry0) >= entry0)
     const unit: PriceUnit = priceUnit(entry0)
-    this.heading(body, long ? 'Compra' : 'Venta')
+    this.heading(body, long ? tr('Compra') : tr('Venta'))
 
     const grid = document.createElement('div')
     grid.className = 'ds-grid'
@@ -201,10 +202,10 @@ export class DrawingSettings {
       grid.appendChild(s)
     }
     head('')
-    head('Precio')
-    head(unit.name === 'pips' ? 'Pips' : 'Puntos')
+    head(tr('Precio'))
+    head(unit.name === 'pips' ? tr('Pips') : tr('Puntos'))
 
-    const entry = this.input(this.fmt(pts[0]?.value), 'Precio de entrada')
+    const entry = this.input(this.fmt(pts[0]?.value), tr('Precio de entrada'))
     const rows: Array<{ price: HTMLInputElement; dist: HTMLInputElement; side: 1 | -1 }> = []
     const label = (t: string, cls = '') => {
       const s = document.createElement('span')
@@ -212,7 +213,7 @@ export class DrawingSettings {
       s.textContent = t
       grid.appendChild(s)
     }
-    label('Entrada')
+    label(tr('Entrada'))
     grid.appendChild(entry)
     grid.appendChild(document.createElement('span'))
 
@@ -220,8 +221,8 @@ export class DrawingSettings {
     const roundU = (n: number) => String(Math.round(n * 10) / 10)
     const addRow = (name: string, cls: string, value: number | undefined, side: 1 | -1) => {
       label(name, cls)
-      const price = this.input(this.fmt(value), `Precio de ${name.toLowerCase()}`)
-      const dist = this.input(typeof value === 'number' ? roundU(distOf(value, entry0)) : '', `${name} en ${unit.name}`)
+      const price = this.input(this.fmt(value), tr('Precio de {name}', { name: name.toLowerCase() }))
+      const dist = this.input(typeof value === 'number' ? roundU(distOf(value, entry0)) : '', tr('{name} en {unit}', { name, unit: tr(unit.name) }))
       // Typing one fills the other.
       price.oninput = () => {
         const v = readNumber(price.value)
@@ -238,8 +239,8 @@ export class DrawingSettings {
     }
     // Target goes up for a buy, down for a sell; the stop the other way.
     const up: 1 | -1 = long ? 1 : -1
-    addRow('Objetivo', 'up', pts[1]?.value, up)
-    addRow('Stop', 'down', pts[2]?.value, up === 1 ? -1 : 1)
+    addRow(tr('Objetivo'), 'up', pts[1]?.value, up)
+    addRow(tr('Stop'), 'down', pts[2]?.value, up === 1 ? -1 : 1)
     entry.oninput = () => {
       // Moving the entry keeps the distances in points / pips.
       const e = readNumber(entry.value)
@@ -259,7 +260,7 @@ export class DrawingSettings {
       const st = readNumber(rows[1].price.value) ?? e
       const risk = Math.abs(e - st)
       const rr = risk > 0 ? (Math.abs(t - e) / risk).toFixed(2) : '—'
-      info.textContent = `R:R ${rr} · 1 ${unit.name === 'pips' ? 'pip' : 'punto'} = ${unit.size} de precio`
+      info.textContent = tr(unit.name === 'pips' ? 'R:R {rr} · 1 pip = {size} de precio' : 'R:R {rr} · 1 punto = {size} de precio', { rr, size: unit.size })
     }
     show()
     grid.addEventListener('input', show)
@@ -269,9 +270,9 @@ export class DrawingSettings {
       const e = readNumber(entry.value)
       const t = readNumber(rows[0].price.value)
       const st = readNumber(rows[1].price.value)
-      if (e === null || t === null || st === null) return toast('Revisa los precios: hay uno vacío o que no es un número.', 'error')
-      if (long ? t <= e : t >= e) return toast(long ? 'En una compra el objetivo va por encima de la entrada.' : 'En una venta el objetivo va por debajo de la entrada.', 'error')
-      if (long ? st >= e : st <= e) return toast(long ? 'En una compra el stop va por debajo de la entrada.' : 'En una venta el stop va por encima de la entrada.', 'error')
+      if (e === null || t === null || st === null) return toast(tr('Revisa los precios: hay uno vacío o que no es un número.'), 'error')
+      if (long ? t <= e : t >= e) return toast(long ? tr('En una compra el objetivo va por encima de la entrada.') : tr('En una venta el objetivo va por debajo de la entrada.'), 'error')
+      if (long ? st >= e : st <= e) return toast(long ? tr('En una compra el stop va por debajo de la entrada.') : tr('En una venta el stop va por encima de la entrada.'), 'error')
       const next = pts.map(p => ({ ...p })) as Array<Partial<Point>>
       next[0].value = e
       next[1].value = t
@@ -287,10 +288,10 @@ export class DrawingSettings {
   private pricesSection(body: HTMLElement, o: Overlay): void {
     const n = ONE_PRICE.has(o.name) ? 1 : o.name === 'ciRect' ? 2 : o.points.length
     if (!n) return
-    this.heading(body, n === 1 ? 'Precio' : 'Precios')
+    this.heading(body, n === 1 ? tr('Precio') : tr('Precios'))
     const grid = document.createElement('div')
     grid.className = 'ds-grid two'
-    const names = o.name === 'ciRect' ? ['Esquina 1', 'Esquina 2'] : Array.from({ length: n }, (_, i) => (n === 1 ? 'Precio' : `Punto ${i + 1}`))
+    const names = o.name === 'ciRect' ? [tr('Esquina 1'), tr('Esquina 2')] : Array.from({ length: n }, (_, i) => (n === 1 ? tr('Precio') : tr('Punto {n}', { n: i + 1 })))
     const fields = names.map((name, i) => {
       const s = document.createElement('span')
       s.className = 'ds-label'
@@ -302,7 +303,7 @@ export class DrawingSettings {
     body.appendChild(grid)
     this.actions(body, () => {
       const values = fields.map(f => readNumber(f.value))
-      if (values.some(v => v === null)) return toast('Revisa los precios: hay uno vacío o que no es un número.', 'error')
+      if (values.some(v => v === null)) return toast(tr('Revisa los precios: hay uno vacío o que no es un número.'), 'error')
       const next = o.points.map(p => ({ ...p })) as Array<Partial<Point>>
       values.forEach((v, i) => (next[i].value = v as number))
       // A rectangle's other handles follow its two corners.

@@ -9,6 +9,9 @@ Grafito sirve **solo para graficar y dibujar**: no ejecuta operaciones, no conec
 - **Dibujo sin límite**: líneas, rayos, horizontales y verticales, canales, tridente de Andrews, Fibonacci (retroceso y extensión), rectángulos, círculos, triángulos, flechas, lápiz libre, rotulador, textos, notas, señales y herramientas de medición (precio, fechas, velas).
 - Los dibujos se guardan por símbolo y se ven en **todas las temporalidades**.
 - Deshacer / rehacer, imán, bloquear, ocultar, duplicar y estilo por dibujo (color, grosor, línea punteada).
+- **Seis idiomas** (ES, EN, JP, CN, RU, PT): botón a la derecha de la lista. Solo cambia la interfaz.
+- **Buscador por proveedor**: filtra por Hyperliquid, Binance o Bybit; los resultados salen agrupados en ese orden.
+- **Lista ordenable**: arrastra los mercados de tu lista al orden que quieras.
 - **Replay**: vuelve a cualquier vela del pasado (clic, fecha o al azar) y avanza vela a vela o en reproducción, para practicar sin ver lo que viene. Se puede dibujar durante el replay; los dibujos que ya tenías de fechas posteriores al inicio se ocultan hasta salir.
 - **Respaldo**: descarga y restaura tus dibujos, listas y favoritos en un archivo `.json`.
 - Temporalidades estándar y **personalizadas** (por ejemplo 2m, 7H, 2S), armadas a partir de velas más pequeñas cuando el exchange no las ofrece.

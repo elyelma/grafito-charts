@@ -76,6 +76,7 @@ const P: Record<string, string> = {
   stepFwd: '<path d="M4.5 4.5l8 5.5-8 5.5z" fill="currentColor"/><path d="M15.5 4.5v11" stroke-width="2.2"/>',
   stepBack: '<path d="M15.5 4.5l-8 5.5 8 5.5z" fill="currentColor"/><path d="M4.5 4.5v11" stroke-width="2.2"/>',
   cut: '<circle cx="5.5" cy="15" r="2.5"/><circle cx="14.5" cy="15" r="2.5"/><path d="M7 13L14.5 2.5M13 13L5.5 2.5"/>',
+  grip: '<circle cx="7.5" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="7.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="7.5" cy="15" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="15" r="1.4" fill="currentColor" stroke="none"/>',
   dice: '<rect x="3" y="3" width="14" height="14" rx="3.5"/><circle cx="7" cy="7" r="1.1" fill="currentColor"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/><circle cx="13" cy="13" r="1.1" fill="currentColor"/>'
 }
 
