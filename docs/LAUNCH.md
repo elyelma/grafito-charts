@@ -219,15 +219,12 @@ Hace falta un aviso visible permanente (B4) y en Términos. Puntos mínimos: sol
 - [ ] **Pruebas manuales:** Chrome, Firefox, Safari y Edge; Windows y Mac; un celular Android y un iPhone (al menos para ver gráficos); IP de EE. UU. y de Europa por VPN; modo incógnito; restaurar un respaldo en otro navegador.
 - [ ] `npm run build` y `npm test` en verde. Cerrar el commit del trabajo en curso.
 
-### Despliegue manual (el elegido): `grafito-charts.pages.dev`
-`grafito.pages.dev` ya lo usa otra empresa (injertos de plantas), por eso el proyecto se llama `grafito-charts`. Con la subida manual nada sale publicado hasta que el dueño corre el comando.
-1. Crear una cuenta gratis en Cloudflare (la crea el dueño).
-2. Una sola vez, en la carpeta del proyecto:
-   - `npx wrangler@4 login` (abre el navegador para autorizar la cuenta);
-   - `npx wrangler@4 pages project create grafito-charts --production-branch main`.
-3. Cada publicación: `npm run deploy`. Corre las pruebas, arma `dist` y lo sube. Si las pruebas fallan, no sube nada.
-4. Abrir `https://grafito-charts.pages.dev` y revisar: gráfico en vivo, buscador, un dibujo, recargar y que siga ahí.
-5. Los dibujos de `localhost:5173` no pasan solos: Ajustes → Descargar respaldo en local, y Restaurar respaldo en el sitio publicado.
+### Despliegue actual: Cloudflare Workers conectado a GitHub
+- Sitio: `https://grafito-charts.elyelma.workers.dev`. Repositorio: `elyelma/grafito-charts` (antes `chart-it`; GitHub redirige los enlaces viejos).
+- Cada push a `main` se construye (`npm run build`, salida `dist`) y se publica solo. Por eso solo se sube con el OK del dueño.
+- `public/_headers` también se aplica en Workers (CSP, HSTS, caché).
+- `grafito.pages.dev` ya lo usaba otra empresa (injertos de plantas). Si algún día se compra un dominio, hay que cambiar `og:url`, `og:image`, `twitter:image` y `canonical` en `index.html`.
+- Los dibujos de `localhost:5173` no pasan solos: Ajustes → Descargar respaldo en local, y Restaurar respaldo en el sitio publicado.
 
 ### Despliegue en Cloudflare Pages desde GitHub (alternativa)
 1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git** → autorizar GitHub (solo el repositorio `chart-it`).
