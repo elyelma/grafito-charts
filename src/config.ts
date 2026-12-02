@@ -10,4 +10,4 @@ export const FEEDBACK_URL = ''
  * Use a wallet made only for this: a public address shows its whole history.
  * Empty (or not a valid address) hides every "Apoya Grafito" button.
  */
-export const SUPPORT_EVM = ''
+export const SUPPORT_EVM = '0x75E48338Ef37b50825e75ED7FD07cd7A6a1e9fBE'
