@@ -9,7 +9,7 @@ import { STRINGS } from './strings'
  * choice and reloads, so every panel is built again in the new language.
  */
 
-export type LangId = 'es' | 'en' | 'ja' | 'zh' | 'ru' | 'pt'
+export type LangId = 'es' | 'en' | 'ja' | 'zh' | 'ru' | 'pt' | 'ha'
 
 export interface Lang {
   id: LangId
@@ -27,12 +27,13 @@ export const LANGS: Lang[] = [
   { id: 'ja', code: 'JP', name: '日本語', locale: 'ja-JP' },
   { id: 'zh', code: 'CN', name: '简体中文', locale: 'zh-CN' },
   { id: 'ru', code: 'RU', name: 'Русский', locale: 'ru-RU' },
-  { id: 'pt', code: 'PT', name: 'Português', locale: 'pt-BR' }
+  { id: 'pt', code: 'PT', name: 'Português', locale: 'pt-BR' },
+  { id: 'ha', code: 'HA', name: 'Hausa', locale: 'ha-NG' }
 ]
 
 const KEY = 'chartit:lang'
 /** Column of each language in STRINGS (Spanish is the key, column 0). */
-const COLUMN: Record<LangId, number> = { es: 0, en: 1, ja: 2, zh: 3, ru: 4, pt: 5 }
+const COLUMN: Record<LangId, number> = { es: 0, en: 1, ja: 2, zh: 3, ru: 4, pt: 5, ha: 6 }
 
 function isLang(x: unknown): x is LangId {
   return LANGS.some(l => l.id === x)

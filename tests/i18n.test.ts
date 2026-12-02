@@ -35,7 +35,7 @@ function keysInCode(): string[] {
 describe('interface languages', () => {
   const byKey = new Map(STRINGS.map(r => [r[0], r]))
 
-  it('has every text in all six languages, once', () => {
+  it('has every text in all seven languages, once', () => {
     expect(byKey.size).toBe(STRINGS.length)
     for (const row of STRINGS) {
       expect(row, row[0]).toHaveLength(LANGS.length)
@@ -72,6 +72,7 @@ describe('interface languages', () => {
     expect(detectLang(null, ['ja-JP', 'en'])).toBe('ja')
     expect(detectLang('xx', ['zh-CN'])).toBe('zh')
     expect(detectLang(null, ['de-DE', 'pt-BR'])).toBe('pt')
+    expect(detectLang(null, ['ha-NG', 'en'])).toBe('ha')
     expect(detectLang(null, ['de-DE'])).toBe('es')
   })
 
