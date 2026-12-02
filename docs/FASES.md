@@ -63,8 +63,8 @@ Del 24 al 28 nov 2026. 14 commits en `elyelma/chart-it`, versión `0.1.0`.
 **Meta:** que cualquiera pueda abrir Grafito desde un enlace.
 
 1. ✅ **Dirección EVM** (2 dic 2026): puesta en `src/config.ts`; "Apoya Grafito" ya se ve en el pie y en Ajustes.
-2. **Publicar** en Cloudflare Pages (`grafito.pages.dev`, gratis), con subida manual: nada sale publicado sin que el dueño lo diga.
-3. Poner esa dirección en la imagen de vista previa (`og:image`).
+2. **Publicar** en Cloudflare Pages (`grafito-charts.pages.dev`, gratis; `grafito.pages.dev` ya lo usa otra empresa), con subida manual: `npm run deploy`, solo cuando el dueño lo diga.
+3. ✅ **Vista previa al compartir** (2 dic 2026): `og:image`, `og:url` y `canonical` con la dirección completa.
 4. Probar en dispositivos reales:
    - instalar como app en Android e iPhone;
    - Safari;
