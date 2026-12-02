@@ -19,6 +19,7 @@ import { Dock } from './ui/dock'
 import { dialog, installTooltips, toast } from './ui/feedback'
 import { icon, LOGO } from './ui/icons'
 import { closeButton, closeTopPopup } from './ui/popup'
+import { CandleCountdown } from './chart/countdown'
 import { SymbolSearch } from './ui/symbolSearch'
 import { IndicatorsPanel } from './ui/indicators'
 import { applyPrefs, readPrefs, SettingsMenu } from './ui/settings'
@@ -228,6 +229,7 @@ chart.setDataLoader({
 })
 
 new ResizeObserver(() => chart.resize()).observe($('chart'))
+new CandleCountdown(chart, { tf: () => tf, live: () => !replay.active })
 // Canvas text is drawn before the web font arrives: redraw once it is ready.
 void document.fonts.load("600 11px 'Inter Variable'").then(() => chart.setStyles(CHART_STYLES))
 if (import.meta.env.DEV) Object.assign(window, { __chart: chart })

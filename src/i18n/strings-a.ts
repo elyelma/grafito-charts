@@ -16,6 +16,7 @@ export const STRINGS_A: string[][] = [
   ["Stop", "Stop", "ストップ", "止损", "Стоп", "Stop", "Stop"],
   ["puntos", "points", "ポイント", "点", "п.", "pontos", "maki"],
   ["pips", "pips", "pips", "pips", "пипс.", "pips", "pips"],
+  ["Tiempo para que cierre la vela", "Time until the candle closes", "ローソク足が確定するまでの時間", "距离K线收盘的时间", "Время до закрытия свечи", "Tempo até o candle fechar", "Lokacin da ya rage kafin kyandir ya rufe"],
 
   // tool groups and tools
   ["Líneas", "Lines", "ライン", "线条", "Линии", "Linhas", "Layuka"],

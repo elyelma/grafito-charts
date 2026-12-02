@@ -105,6 +105,32 @@ export function bucketStart(tf: Timeframe, ts: number): number {
   return Math.floor(ts / tf.ms) * tf.ms
 }
 
+/** When the candle of `tf` that starts at `start` closes. */
+export function candleEnd(tf: Timeframe, start: number): number {
+  const { n, unit } = partsOf(tf)
+  if (unit === 'M') {
+    const d = new Date(start)
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)
+  }
+  return start + tf.ms
+}
+
+/**
+ * Time left on a candle, short: "0:42", "14:05", "3:59:12", "2d 07h".
+ * Under an hour mm:ss, under a day h:mm:ss, else days and hours.
+ */
+export function formatCountdown(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const pad = (x: number) => String(x).padStart(2, '0')
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  if (d > 0) return `${d}d ${pad(h)}h`
+  if (h > 0) return `${h}:${pad(m)}:${pad(sec)}`
+  return `${m}:${pad(sec)}`
+}
+
 /**
  * The largest timeframe the exchange offers that fits a whole number of
  * times into `tf` and starts on the same boundaries.

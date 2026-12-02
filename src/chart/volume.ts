@@ -48,7 +48,7 @@ export type PriceScale = 'normal' | 'logarithm' | 'percentage'
 let volumeOn = false
 let scale: PriceScale = 'normal'
 
-function priceAxisId(chart: Chart): string | undefined {
+export function priceAxisId(chart: Chart): string | undefined {
   return chart.getYAxes({ paneId: 'candle_pane' }).find(a => a.id !== AXIS)?.id
 }
 
