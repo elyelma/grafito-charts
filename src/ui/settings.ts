@@ -49,6 +49,14 @@ export function readPrefs(): Prefs {
   }
 }
 
+/** Changes some preferences from outside the menu (a chart look template sets the chart type). */
+export function updatePrefs(chart: Chart, patch: Partial<Prefs>): Prefs {
+  const next = { ...readPrefs(), ...patch }
+  localStorage.setItem(PREFS_KEY, JSON.stringify(next))
+  applyPrefs(chart, next)
+  return next
+}
+
 export function applyPrefs(chart: Chart, p: Prefs): void {
   chart.setStyles({ candle: { type: p.candle } })
   setPriceScale(chart, p.scale)
@@ -64,13 +72,15 @@ export class SettingsMenu {
 
   constructor(
     private chart: Chart,
-    private hooks: { onShortcuts: () => void; beforeImport: () => void; onShareDrawings: () => void }
+    private hooks: { onShortcuts: () => void; beforeImport: () => void; onShareDrawings: () => void; onLook: () => void }
   ) {
     this.prefs = readPrefs()
     const btn = $('settingsBtn')
     btn.innerHTML = icon('gear', 18)
     this.popup = new Popup(this.panel, [btn], {
       onOpen: () => {
+        // The chart look panel may have changed the chart type.
+        this.prefs = readPrefs()
         this.render()
         placeBelow(this.panel, btn)
         // Right-aligned under the gear.
@@ -112,6 +122,10 @@ export class SettingsMenu {
       types.appendChild(b)
     }
     body.appendChild(types)
+    body.appendChild(this.item('palette', tr('Apariencia del gráfico'), tr('Colores de velas y fondo, y tus plantillas'), () => {
+      this.popup.close()
+      this.hooks.onLook()
+    }))
 
     h(tr('Escala de precio'))
     const scales = document.createElement('div')

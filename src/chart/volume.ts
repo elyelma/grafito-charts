@@ -1,5 +1,6 @@
 import { registerIndicator, type Chart } from 'klinecharts'
-import { alpha, COLORS } from './theme'
+import { alpha } from './theme'
+import { currentLook, markColor } from './look'
 import { t as tr } from '../i18n'
 
 /**
@@ -34,7 +35,8 @@ registerIndicator<Vol>({
       baseValue: 0,
       styles: ({ data }) => {
         const d = data.current?.dir ?? 0
-        return { color: d > 0 ? alpha(COLORS.up, 0.3) : d < 0 ? alpha(COLORS.down, 0.3) : 'rgba(138,147,166,0.3)' }
+        const l = currentLook()
+        return { color: d > 0 ? alpha(markColor(l, 'up'), 0.3) : d < 0 ? alpha(markColor(l, 'down'), 0.3) : 'rgba(138,147,166,0.3)' }
       }
     }
   ],

@@ -26,6 +26,8 @@ import { dialog, installTooltips, toast } from './ui/feedback'
 import { icon, LOGO } from './ui/icons'
 import { closeButton, closeTopPopup } from './ui/popup'
 import { CandleCountdown } from './chart/countdown'
+import { applyLook, currentLook } from './chart/look'
+import { AppearancePanel } from './ui/appearance'
 import { SymbolSearch } from './ui/symbolSearch'
 import { IndicatorsPanel } from './ui/indicators'
 import { applyPrefs, readPrefs, SettingsMenu } from './ui/settings'
@@ -236,8 +238,13 @@ chart.setDataLoader({
 
 new ResizeObserver(() => chart.resize()).observe($('chart'))
 new CandleCountdown(chart, { tf: () => tf, live: () => !replay.active })
+// The person's chart colours (and their saved templates).
+const appearance = new AppearancePanel(chart)
 // Canvas text is drawn before the web font arrives: redraw once it is ready.
-void document.fonts.load("600 11px 'Inter Variable'").then(() => chart.setStyles(CHART_STYLES))
+void document.fonts.load("600 11px 'Inter Variable'").then(() => {
+  chart.setStyles(CHART_STYLES)
+  applyLook(chart, currentLook())
+})
 if (import.meta.env.DEV) Object.assign(window, { __chart: chart })
 
 // ------------------------------------------------------------------ alerts --
@@ -318,7 +325,8 @@ new ChartMenu(
     return { price, label: formatPrice(price, market.pricePrecision) }
   },
   () => drawingMenu.isOpen,
-  price => alertsPanel.open({ price })
+  price => alertsPanel.open({ price }),
+  () => appearance.open()
 )
 const drawingList = new DrawingList(drawings, dock.listButton, () => market.pricePrecision)
 
@@ -526,7 +534,8 @@ const shortcuts = new ShortcutsSheet()
 new SettingsMenu(chart, {
   onShortcuts: () => shortcuts.open(),
   beforeImport: () => drawings.flushSave(),
-  onShareDrawings: () => void setMarket(market)
+  onShareDrawings: () => void setMarket(market),
+  onLook: () => appearance.open()
 })
 
 // ------------------------------------------------------------- screenshot --
@@ -534,7 +543,7 @@ new SettingsMenu(chart, {
 /** Chart picture with a slim branded footer: market, timeframe, source and date. */
 async function snapshot(): Promise<void> {
   const img = new Image()
-  img.src = chart.getConvertPictureUrl(true, 'png', COLORS.bg)
+  img.src = chart.getConvertPictureUrl(true, 'png', currentLook().bg)
   await img.decode()
   const foot = 40
   const ratio = img.width / Math.max(1, $('chart').clientWidth)

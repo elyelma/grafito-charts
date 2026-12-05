@@ -102,7 +102,8 @@ export class ChartMenu {
     /** The price at a point of the chart, or null outside the price pane. */
     private priceAt: (x: number, y: number) => { price: number; label: string } | null,
     private drawingMenuOpen: () => boolean,
-    private onAlert: (price: number) => void
+    private onAlert: (price: number) => void,
+    private onLook?: () => void
   ) {
     const chart = $('chart')
     chart.addEventListener('contextmenu', e => {
@@ -131,6 +132,16 @@ export class ChartMenu {
       this.onAlert(p.price)
     }
     m.appendChild(b)
+    if (this.onLook) {
+      const look = document.createElement('button')
+      look.className = 'cm-item'
+      look.innerHTML = `${icon('palette', 16)}<span>${tr('Apariencia del gráfico…')}</span>`
+      look.onclick = () => {
+        this.popup.close()
+        this.onLook?.()
+      }
+      m.appendChild(look)
+    }
     this.popup.open()
     m.style.left = `${Math.min(at.x, window.innerWidth - m.offsetWidth - 8)}px`
     m.style.top = `${Math.min(at.y, window.innerHeight - m.offsetHeight - 8)}px`
