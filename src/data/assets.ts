@@ -12,7 +12,11 @@ const SAME: Record<string, string> = {
   BRENTOIL: 'BZ',
   EURUSD: 'EUR',
   GBPUSD: 'GBP',
-  USDJPY: 'JPY'
+  USDJPY: 'JPY',
+  WTI: 'CL',
+  XCU: 'COPPER',
+  US100: 'XYZ100',
+  US500: 'SP500'
 }
 
 /** "crypto:BTC", "metal:XAU"… Markets with the same key show the same drawings. */

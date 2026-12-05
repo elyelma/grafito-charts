@@ -123,6 +123,8 @@ export const STRINGS_A: string[][] = [
   ["Plata", "Silver", "銀", "白银", "Серебро", "Prata", "Azurfa"],
   ["Platino", "Platinum", "プラチナ", "铂金", "Платина", "Platina", "Platinum"],
   ["Paladio", "Palladium", "パラジウム", "钯金", "Палладий", "Paládio", "Palladium"],
+  ["Bono de EE. UU. a 10 años", "US 10-year Treasury", "米国10年債", "美国10年期国债", "10-летние облигации США", "Título do Tesouro dos EUA de 10 anos", "Takardar bashi ta Amurka ta shekara 10"],
+  ["Turquía 30 (BIST 30)", "Turkey 30 (BIST 30)", "トルコ30（BIST 30）", "土耳其30（BIST 30）", "Турция 30 (BIST 30)", "Turquia 30 (BIST 30)", "Turkiyya 30 (BIST 30)"],
   ["Cobre", "Copper", "銅", "铜", "Медь", "Cobre", "Jan ƙarfe"],
   ["Aluminio", "Aluminium", "アルミニウム", "铝", "Алюминий", "Alumínio", "Aluminum"],
   ["Petróleo WTI", "WTI crude oil", "WTI原油", "WTI原油", "Нефть WTI", "Petróleo WTI", "Ɗanyen mai WTI"],

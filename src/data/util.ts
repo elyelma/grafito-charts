@@ -51,6 +51,10 @@ const KNOWN: Record<string, Known> = {
   EWJ: { category: 'index', name: 'ETF Japón (EWJ)' },
   EWZ: { category: 'index', name: 'ETF Brasil (EWZ)' },
   EWT: { category: 'index', name: 'ETF Taiwán (EWT)' },
+  US100: { category: 'index', name: 'Sigue al Nasdaq-100', aliases: ['NASDAQ', 'NAS100', 'NDX', 'NQ', 'USTEC', 'XYZ100'] },
+  US500: { category: 'index', name: 'Sigue al S&P 500', aliases: ['SPX500', 'SP500', 'ES', 'S&P'] },
+  US10Y: { category: 'index', name: 'Bono de EE. UU. a 10 años', aliases: ['TNX', 'BONO', 'TREASURY'] },
+  TUR30: { category: 'index', name: 'Turquía 30 (BIST 30)', aliases: ['BIST', 'TURQUIA'] },
   // Metals
   XAU: { category: 'metal', name: 'Oro', aliases: ['XAUUSD', 'GOLD', 'ORO'] },
   GOLD: { category: 'metal', name: 'Oro', aliases: ['XAUUSD', 'XAU', 'ORO'] },
@@ -61,9 +65,11 @@ const KNOWN: Record<string, Known> = {
   XPD: { category: 'metal', name: 'Paladio', aliases: ['XPDUSD', 'PALLADIUM', 'PALADIO'] },
   PALLADIUM: { category: 'metal', name: 'Paladio', aliases: ['XPDUSD', 'XPD', 'PALADIO'] },
   COPPER: { category: 'metal', name: 'Cobre', aliases: ['HG', 'COBRE', 'XCUUSD'] },
+  XCU: { category: 'metal', name: 'Cobre', aliases: ['XCUUSD', 'COPPER', 'HG', 'COBRE'] },
   ALUMINIUM: { category: 'metal', name: 'Aluminio', aliases: ['ALUMINUM', 'ALUMINIO'] },
   // Energy
   CL: { category: 'energy', name: 'Petróleo WTI', aliases: ['WTI', 'USOIL', 'OIL', 'PETROLEO'] },
+  WTI: { category: 'energy', name: 'Petróleo WTI', aliases: ['CL', 'USOIL', 'OIL', 'PETROLEO'] },
   BZ: { category: 'energy', name: 'Petróleo Brent', aliases: ['BRENT', 'UKOIL', 'PETROLEO'] },
   BRENTOIL: { category: 'energy', name: 'Petróleo Brent', aliases: ['BRENT', 'UKOIL', 'BZ', 'PETROLEO'] },
   NATGAS: { category: 'energy', name: 'Gas natural', aliases: ['NG', 'GAS'] },
@@ -81,7 +87,12 @@ const KNOWN: Record<string, Known> = {
   EURUSD: { category: 'fx', name: 'EUR/USD', aliases: ['EUR'] },
   GBPUSD: { category: 'fx', name: 'GBP/USD', aliases: ['GBP'] },
   USDJPY: { category: 'fx', name: 'USD/JPY', aliases: ['JPY'] },
-  USDBRL: { category: 'fx', name: 'USD/BRL', aliases: ['BRL'] }
+  USDBRL: { category: 'fx', name: 'USD/BRL', aliases: ['BRL'] },
+  USDCHF: { category: 'fx', name: 'USD/CHF', aliases: ['CHF'] },
+  USDCAD: { category: 'fx', name: 'USD/CAD', aliases: ['CAD'] },
+  AUDUSD: { category: 'fx', name: 'AUD/USD', aliases: ['AUD'] },
+  NZDUSD: { category: 'fx', name: 'NZD/USD', aliases: ['NZD'] },
+  USDKRW: { category: 'fx', name: 'USD/KRW', aliases: ['KRW'] }
 }
 
 export function classify(base: string, fallback: Category): Known {

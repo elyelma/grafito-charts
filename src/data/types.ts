@@ -2,7 +2,7 @@ import type { KLineData, Period } from 'klinecharts'
 
 export type Category = 'crypto' | 'index' | 'metal' | 'energy' | 'agri' | 'fx' | 'stock'
 
-export type SourceId = 'binance' | 'binance-futures' | 'bybit' | 'hyperliquid'
+export type SourceId = 'binance' | 'binance-futures' | 'bybit' | 'hyperliquid' | 'lighter'
 
 export interface Market {
   /** Unique id across all sources, e.g. "bn:BTCUSDT", "hl:xyz:GOLD" */

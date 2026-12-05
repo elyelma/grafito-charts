@@ -562,11 +562,13 @@ kbd {
 .r-src.binance::before, .r-src.binance-futures::before { background: #f0b90b; }
 .r-src.bybit::before { background: #ff9c2e; }
 .r-src.hyperliquid::before { background: #5ee0c2; }
+.r-src.lighter::before { background: #c7cbd6; }
 .chips.providers { align-items: center; padding-top: 8px; padding-bottom: 8px; }
 .chips-label { color: var(--text-3); font-size: 11.5px; margin-right: 6px; }
 .chips button.prov { display: inline-flex; align-items: center; gap: 6px; }
 .chips button.prov::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
 .chips button.prov.hyperliquid::before { background: #5ee0c2; }
+.chips button.prov.lighter::before { background: #c7cbd6; }
 .chips button.prov.binance::before { background: #f0b90b; }
 .chips button.prov.bybit::before { background: #ff9c2e; }
 .r-group {
@@ -576,6 +578,7 @@ kbd {
 .r-group:not(:first-child) { margin-top: 6px; border-top: 1px solid var(--hair); padding-top: 12px; }
 .r-group::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .r-group.hyperliquid::before { background: #5ee0c2; }
+.r-group.lighter::before { background: #c7cbd6; }
 .r-group.binance::before { background: #f0b90b; }
 .r-group.bybit::before { background: #ff9c2e; }
 .search-foot { padding: 9px 18px; border-top: 1px solid var(--hair); color: var(--text-3); font-size: 11.5px; }

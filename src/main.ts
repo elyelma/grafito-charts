@@ -67,7 +67,7 @@ function isMarket(x: unknown): x is Market {
   const m = x as Market | null
   return !!m && typeof m.id === 'string' && typeof m.source === 'string' && typeof m.symbol === 'string' &&
     typeof m.ticker === 'string' && Array.isArray(m.aliases) && Number.isFinite(m.pricePrecision) &&
-    ['binance', 'binance-futures', 'bybit', 'hyperliquid'].includes(m.source)
+    ['binance', 'binance-futures', 'bybit', 'hyperliquid', 'lighter'].includes(m.source)
 }
 const last = readJson<{ market?: unknown; tf?: unknown }>(LAST_KEY, {})
 let market: Market = isMarket(last.market) ? last.market : FALLBACK

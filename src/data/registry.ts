@@ -1,9 +1,10 @@
 import { binanceFutures, binanceSpot } from './binance'
 import { bybit } from './bybit'
 import { hyperliquid } from './hyperliquid'
+import { lighter } from './lighter'
 import type { Adapter, Market, SourceId, Ticker } from './types'
 
-export const ADAPTERS: Adapter[] = [binanceSpot, hyperliquid, bybit, binanceFutures]
+export const ADAPTERS: Adapter[] = [binanceSpot, hyperliquid, lighter, bybit, binanceFutures]
 
 export function adapterOf(source: SourceId): Adapter {
   const a = ADAPTERS.find(x => x.id === source)
@@ -66,9 +67,10 @@ const POPULAR = [
 ]
 
 /** The exchanges behind the sources, in the order search results list them. */
-export type ProviderId = 'hyperliquid' | 'binance' | 'bybit'
+export type ProviderId = 'hyperliquid' | 'lighter' | 'binance' | 'bybit'
 export const PROVIDERS: Array<{ id: ProviderId; label: string; short: string }> = [
   { id: 'hyperliquid', label: 'Hyperliquid', short: 'HL' },
+  { id: 'lighter', label: 'Lighter', short: 'LT' },
   { id: 'binance', label: 'Binance', short: 'BN' },
   { id: 'bybit', label: 'Bybit', short: 'BY' }
 ]
@@ -77,12 +79,12 @@ export function providerOf(source: SourceId): ProviderId {
   return source === 'binance-futures' ? 'binance' : source
 }
 
-const PROVIDER_RANK: Record<ProviderId, number> = { hyperliquid: 0, binance: 1, bybit: 2 }
+const PROVIDER_RANK: Record<ProviderId, number> = { hyperliquid: 0, lighter: 1, binance: 2, bybit: 3 }
 /** Within Binance, spot before the TradFi perps. */
-const SOURCE_RANK: Record<SourceId, number> = { hyperliquid: 0, binance: 0, 'binance-futures': 1, bybit: 0 }
+const SOURCE_RANK: Record<SourceId, number> = { hyperliquid: 0, lighter: 0, binance: 0, 'binance-futures': 1, bybit: 0 }
 
 /**
- * Search over the catalog, grouped by provider (Hyperliquid, Binance, Bybit)
+ * Search over the catalog, grouped by provider (Hyperliquid, Lighter, Binance, Bybit)
  * and ranked by how well each market matches inside its group. `provider`
  * keeps one of them only; each group lists at most `limit` markets.
  */
@@ -112,6 +114,6 @@ export function searchMarkets(all: Market[], query: string, category: string, pr
     scored.push({ m, s: s * 10 + SOURCE_RANK[m.source], p: PROVIDER_RANK[p] })
   }
   scored.sort((a, b) => a.p - b.p || a.s - b.s || a.m.ticker.localeCompare(b.m.ticker))
-  const taken = [0, 0, 0]
+  const taken = PROVIDERS.map(() => 0)
   return scored.filter(x => taken[x.p]++ < limit).map(x => x.m)
 }
