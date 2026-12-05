@@ -72,9 +72,14 @@ describe('chart look', () => {
 
   it('white candles on white still show up in volume and the price tag', async () => {
     const { markColor } = await import('../src/chart/look')
-    const ict = PRESETS.find(p => p.name === 'ICT')!.look
-    expect(markColor(ict, 'up')).toBe('#000000')
+    const white = { ...DEFAULT_LOOK, bg: '#ffffff', upBody: '#ffffff', upBorder: '#000000', upWick: '#000000' }
+    expect(markColor(white, 'up')).toBe('#000000')
     expect(markColor(DEFAULT_LOOK, 'up')).toBe(DEFAULT_LOOK.upBody)
-    expect(lookStyles(ict).candle?.priceMark?.last?.upColor).toBe('#000000')
+    expect(lookStyles(white).candle?.priceMark?.last?.upColor).toBe('#000000')
+  })
+
+  it('ICT: green and black candles on light grey', () => {
+    const ict = PRESETS.find(p => p.name === 'ICT')!.look
+    expect([ict.bg, ict.upBody, ict.downBody, ict.upBorder, ict.downWick, ict.grid]).toEqual(['#d1d4dc', '#66bb6a', '#000000', '#000000', '#000000', false])
   })
 })

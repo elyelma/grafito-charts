@@ -66,12 +66,12 @@ export const PRESETS: Template[] = [
     look: { bg: '#0b0d12', grid: true, gridColor: '#ffffff', gridOpacity: 0.03, text: '#6e7584', ...candles('#e8eaef', '#59606e') }
   },
   {
-    // The classic black and white look of Inner Circle Trader charts: white
-    // canvas, no grid, white up candles and black down candles, black outlines.
+    // Inner Circle Trader's charts: light grey canvas, no grid, green up
+    // candles and black down candles, black outlines and wicks.
     id: 'p:ict', name: 'ICT', candle: 'candle_solid', preset: true,
     look: {
-      bg: '#ffffff', grid: false, gridColor: '#000000', gridOpacity: 0.06, text: '#000000',
-      upBody: '#ffffff', downBody: '#000000', upBorder: '#000000', downBorder: '#000000', upWick: '#000000', downWick: '#000000'
+      bg: '#d1d4dc', grid: false, gridColor: '#000000', gridOpacity: 0.06, text: '#000000',
+      upBody: '#66bb6a', downBody: '#000000', upBorder: '#000000', downBorder: '#000000', upWick: '#000000', downWick: '#000000'
     }
   },
   {
