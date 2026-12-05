@@ -75,6 +75,15 @@ export const PRESETS: Template[] = [
     }
   },
   {
+    // Techriz: white canvas, pink up candles and light grey down candles,
+    // darker outlines and grey wicks.
+    id: 'p:techriz', name: 'Techriz', candle: 'candle_solid', preset: true,
+    look: {
+      bg: '#ffffff', grid: false, gridColor: '#000000', gridOpacity: 0.06, text: '#4b4f58',
+      upBody: '#f69bb8', downBody: '#c4c3c9', upBorder: '#9c6072', downBorder: '#747477', upWick: '#7f7f7f', downWick: '#7f7f7f'
+    }
+  },
+  {
     // Blue and orange read apart for people who confuse green and red.
     id: 'p:daltonico', name: 'Azul y naranja', candle: 'candle_solid', preset: true,
     look: { bg: '#0b0d12', grid: true, gridColor: '#ffffff', gridOpacity: 0.03, text: '#6e7584', ...candles('#3d9cff', '#ff9f1c') }

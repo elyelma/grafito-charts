@@ -78,6 +78,11 @@ describe('chart look', () => {
     expect(lookStyles(white).candle?.priceMark?.last?.upColor).toBe('#000000')
   })
 
+  it('Techriz: pink and grey candles on white', () => {
+    const tz = PRESETS.find(p => p.name === 'Techriz')!.look
+    expect([tz.bg, tz.upBody, tz.downBody, tz.upWick, tz.grid]).toEqual(['#ffffff', '#f69bb8', '#c4c3c9', '#7f7f7f', false])
+  })
+
   it('ICT: green and black candles on light grey', () => {
     const ict = PRESETS.find(p => p.name === 'ICT')!.look
     expect([ict.bg, ict.upBody, ict.downBody, ict.upBorder, ict.downWick, ict.grid]).toEqual(['#d1d4dc', '#66bb6a', '#000000', '#000000', '#000000', false])
