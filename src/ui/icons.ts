@@ -78,6 +78,7 @@ const P: Record<string, string> = {
   cut: '<circle cx="5.5" cy="15" r="2.5"/><circle cx="14.5" cy="15" r="2.5"/><path d="M7 13L14.5 2.5M13 13L5.5 2.5"/>',
   grip: '<circle cx="7.5" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="7.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="7.5" cy="15" r="1.4" fill="currentColor" stroke="none"/><circle cx="12.5" cy="15" r="1.4" fill="currentColor" stroke="none"/>',
   palette: '<path d="M10 3a7 7 0 100 14c1.1 0 1.6-.8 1.3-1.7-.4-1.1.3-2.3 1.6-2.3H15a2.5 2.5 0 002.5-2.5C17.5 6.2 14.2 3 10 3z"/><circle cx="6.5" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="12.8" cy="6.6" r="1" fill="currentColor" stroke="none"/>',
+  sessions: '<path d="M3 13.5h4M8 15.5h5M12 11.5h5"/><circle cx="10" cy="6.5" r="3.5"/><path d="M10 4.8v1.7l1.1 1"/>',
   bell: '<path d="M5 14V9a5 5 0 0110 0v5l1.5 2h-13z"/><path d="M8.5 17.5a1.6 1.6 0 003 0"/>',
   link: '<path d="M8.5 11.5a3 3 0 004.2 0l3-3a3 3 0 00-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 00-4.2 0l-3 3a3 3 0 004.2 4.2l1-1"/>',
   arrowUp: '<path d="M10 16V4M5 9l5-5 5 5"/>',

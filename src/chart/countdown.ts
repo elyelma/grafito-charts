@@ -2,6 +2,7 @@ import type { Chart, KLineData } from 'klinecharts'
 import type { Timeframe } from '../data/types'
 import { bucketStart, candleEnd, formatCountdown } from '../data/timeframes'
 import { t as tr } from '../i18n'
+import { currentLook, markColor } from './look'
 import { priceAxisId } from './volume'
 
 /**
@@ -43,11 +44,12 @@ export class CandleCountdown {
     if (!axis || !pane || y === undefined || !Number.isFinite(y)) return this.hide()
 
     this.el.textContent = formatCountdown(candleEnd(tf, open) - now)
-    this.el.classList.toggle('up', bar.close > bar.open)
-    this.el.classList.toggle('down', bar.close < bar.open)
-    // Right under the last-price label (about 22px tall, centred on the price).
-    const top = pane.top + y + 12
-    if (top < pane.top || top > pane.top + pane.height - 16) return this.hide()
+    // A tag of its own in the colour of the last-price tag, so it reads as one with it.
+    const look = currentLook()
+    this.el.style.background = bar.close > bar.open ? markColor(look, 'up') : bar.close < bar.open ? markColor(look, 'down') : look.text
+    // Right under the last-price tag (19px tall, centred on the price).
+    const top = pane.top + y + 10
+    if (top < pane.top || top > pane.top + pane.height - 19) return this.hide()
     this.el.style.left = `${axis.left}px`
     this.el.style.width = `${axis.width}px`
     this.el.style.top = `${top}px`

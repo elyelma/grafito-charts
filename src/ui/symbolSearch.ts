@@ -21,7 +21,11 @@ export class SymbolSearch {
   private input = $<HTMLInputElement>('searchInput')
   private list = $('searchResults')
 
-  constructor(private onPick: (m: Market) => void) {
+  constructor(
+    private onPick: (m: Market) => void,
+    /** "Mi lista": the star on each result adds or removes the market. */
+    private list_: { has: (id: string) => boolean; toggle: (m: Market) => void }
+  ) {
     $('searchIcon').innerHTML = icon('search')
     $('searchClose').innerHTML = icon('close', 18)
     $('searchClose').onclick = () => this.close()
@@ -65,6 +69,15 @@ export class SymbolSearch {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         this.move(e.key === 'ArrowDown' ? 1 : -1)
+      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        // Ctrl+Enter stars the highlighted market without leaving the search.
+        e.preventDefault()
+        const m = this.results[this.active]
+        if (m) {
+          this.list_.toggle(m)
+          this.render()
+          this.highlight()
+        }
       } else if (e.key === 'Enter') {
         e.preventDefault()
         const m = this.results[this.active]
@@ -153,6 +166,22 @@ export class SymbolSearch {
       }
       const row = document.createElement('div')
       row.className = 'result' + (i === this.active ? ' active' : '')
+      const star = document.createElement('button')
+      const paint = () => {
+        const on = this.list_.has(m.id)
+        star.className = 'star-btn r-star' + (on ? ' on' : '')
+        star.dataset.tip = on ? tr('Quitar de la lista') : tr('Añadir a la lista')
+        star.setAttribute('aria-label', star.dataset.tip)
+        star.setAttribute('aria-pressed', String(on))
+      }
+      star.innerHTML = icon('star', 16)
+      paint()
+      star.onclick = e => {
+        e.stopPropagation()
+        this.list_.toggle(m)
+        paint()
+        this.input.focus()
+      }
       const left = document.createElement('div')
       const t = document.createElement('span')
       t.className = 'r-ticker'
@@ -167,7 +196,7 @@ export class SymbolSearch {
       const src = document.createElement('span')
       src.className = `r-src ${m.source}`
       src.textContent = adapterOf(m.source).label
-      row.append(left, cat, src)
+      row.append(star, left, cat, src)
       row.onmouseenter = () => {
         this.active = i
         this.highlight()

@@ -49,6 +49,8 @@ export type PriceScale = 'normal' | 'logarithm' | 'percentage'
 
 let volumeOn = false
 let scale: PriceScale = 'normal'
+/** Px kept free at the bottom of the price pane (the session lanes), or none. */
+let room: number | null = null
 
 export function priceAxisId(chart: Chart): string | undefined {
   return chart.getYAxes({ paneId: 'candle_pane' }).find(a => a.id !== AXIS)?.id
@@ -57,7 +59,17 @@ export function priceAxisId(chart: Chart): string | undefined {
 /** Scale type and padding of the price axis; the padding leaves room for the volume. */
 function applyPriceAxis(chart: Chart): void {
   const id = priceAxisId(chart)
-  if (id) chart.overrideYAxis({ id, paneId: 'candle_pane', name: scale, gap: volumeOn ? PRICE_GAP_WITH : PRICE_GAP_WITHOUT })
+  // Without volume the candles stop above the lanes; with it the volume does.
+  const gap = volumeOn ? PRICE_GAP_WITH : room ? { top: PRICE_GAP_WITHOUT.top, bottom: room + 16 } : PRICE_GAP_WITHOUT
+  if (id) chart.overrideYAxis({ id, paneId: 'candle_pane', name: scale, gap })
+  if (volumeOn) chart.overrideYAxis({ id: AXIS, paneId: 'candle_pane', gap: { top: 0.2, bottom: room ?? 0.1 } })
+}
+
+/** Keeps `px` free under the volume (null: the usual gap). */
+export function setVolumeRoom(chart: Chart, px: number | null): void {
+  if (px === room) return
+  room = px
+  applyPriceAxis(chart)
 }
 
 export function setPriceScale(chart: Chart, s: PriceScale): void {
@@ -71,6 +83,7 @@ export function showVolume(chart: Chart): void {
     paneId: 'candle_pane',
     needWidget: false,
     scrollZoomEnabled: false,
+    gap: { top: 0.2, bottom: room ?? 0.1 },
     createRange: ({ defaultRange: r }) => {
       const to = Math.max(r.realTo, 1) / VOLUME_SHARE
       return { ...r, from: 0, to, range: to, realFrom: 0, realTo: to, realRange: to, displayFrom: 0, displayTo: to, displayRange: to }

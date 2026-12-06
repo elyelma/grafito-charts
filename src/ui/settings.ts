@@ -72,7 +72,7 @@ export class SettingsMenu {
 
   constructor(
     private chart: Chart,
-    private hooks: { onShortcuts: () => void; beforeImport: () => void; onShareDrawings: () => void; onLook: () => void }
+    private hooks: { onShortcuts: () => void; beforeImport: () => void; onShareDrawings: () => void; onLook: () => void; onSessions: () => void }
   ) {
     this.prefs = readPrefs()
     const btn = $('settingsBtn')
@@ -125,6 +125,10 @@ export class SettingsMenu {
     body.appendChild(this.item('palette', tr('Apariencia del gráfico'), tr('Colores de velas y fondo, y tus plantillas'), () => {
       this.popup.close()
       this.hooks.onLook()
+    }))
+    body.appendChild(this.item('sessions', tr('Sesiones de mercado'), tr('Asia, Londres y Nueva York bajo el volumen'), () => {
+      this.popup.close()
+      this.hooks.onSessions()
     }))
 
     h(tr('Escala de precio'))

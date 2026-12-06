@@ -28,6 +28,8 @@ import { closeButton, closeTopPopup } from './ui/popup'
 import { CandleCountdown } from './chart/countdown'
 import { applyLook, currentLook } from './chart/look'
 import { AppearancePanel } from './ui/appearance'
+import { SessionLanes } from './chart/sessionLanes'
+import { SessionsPanel } from './ui/sessions'
 import { SymbolSearch } from './ui/symbolSearch'
 import { IndicatorsPanel } from './ui/indicators'
 import { applyPrefs, readPrefs, SettingsMenu } from './ui/settings'
@@ -240,6 +242,9 @@ new ResizeObserver(() => chart.resize()).observe($('chart'))
 new CandleCountdown(chart, { tf: () => tf, live: () => !replay.active })
 // The person's chart colours (and their saved templates).
 const appearance = new AppearancePanel(chart)
+// Asia, London and New York under the volume.
+const sessionLanes = new SessionLanes(chart, () => tf)
+const sessionsPanel = new SessionsPanel(() => sessionLanes.apply())
 // Canvas text is drawn before the web font arrives: redraw once it is ready.
 void document.fonts.load("600 11px 'Inter Variable'").then(() => {
   chart.setStyles(CHART_STYLES)
@@ -492,7 +497,10 @@ setInterval(() => {
 
 // ----------------------------------------------------------------- search --
 
-const search = new SymbolSearch(m => void setMarket(m))
+const search = new SymbolSearch(m => void setMarket(m), {
+  has: id => watchlist.has(id),
+  toggle: m => watchlist.toggle(m)
+})
 $('symbolBtn').onclick = () => search.open()
 
 function applyCatalog(ms: Market[], loading: boolean): void {
@@ -535,7 +543,8 @@ new SettingsMenu(chart, {
   onShortcuts: () => shortcuts.open(),
   beforeImport: () => drawings.flushSave(),
   onShareDrawings: () => void setMarket(market),
-  onLook: () => appearance.open()
+  onLook: () => appearance.open(),
+  onSessions: () => sessionsPanel.open()
 })
 
 // ------------------------------------------------------------- screenshot --
