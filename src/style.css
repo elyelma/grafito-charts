@@ -111,7 +111,14 @@ kbd {
 .tf-wrap {
   display: flex; align-items: center; gap: 1px; padding: 2px;
   background: rgba(255, 255, 255, 0.025); border: 1px solid var(--hair); border-radius: 9px;
+  /* When the header is tight the timeframes give up room and scroll; the ▾ lists them all. */
+  flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none;
 }
+.tf-wrap::-webkit-scrollbar { display: none; }
+.tf-wrap > * { flex-shrink: 0; }
+/* The ▾ stays put while the timeframes scroll under it. */
+.tf-wrap .tf-more { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.topbar > :not(.tf-wrap):not(.spacer) { flex-shrink: 0; }
 .tf-more {
   width: 26px; height: 28px; padding: 0; border: 0; border-radius: var(--sm, 6px); background: transparent;
   display: grid; place-items: center; color: var(--text-3); transition: background 0.12s, color 0.12s;
@@ -634,20 +641,24 @@ kbd {
 .toast.error::before { background: var(--down); }
 
 /* ------------------------------------------------------------ responsive -- */
-@media (max-width: 1100px) {
-  .toolbar .count { display: none; }
+@media (max-width: 1480px) {
   /* Tight header: the three buttons show only their icons (their tooltips name them). */
   .tb-btn span { display: none; }
-  .tb-btn { padding: 0 9px; flex-shrink: 0; }
+  .tb-btn { padding: 0 9px; }
+}
+@media (max-width: 1100px) {
+  .toolbar .count { display: none; }
   .tb-note { display: none; }
-  .sym-src { max-width: 160px; }
+  .brand span { display: none; }
+  .sym-src { max-width: 110px; }
 }
 @media (max-width: 900px) {
   .watchlist { position: fixed; right: 0; top: var(--top-h); bottom: 0; z-index: 25; box-shadow: -12px 0 30px rgba(0, 0, 0, 0.4); }
-  .brand span { display: none; }
   .quote-change { display: none; }
+  #shotBtn { display: none; }
 }
-@media (max-width: 640px) {
+/* Too narrow for one row of controls: the phone layout. */
+@media (max-width: 820px) {
   /* Two rows: market + price on top, controls below. */
   :root { --top-h: 92px; }
   .topbar { flex-wrap: wrap; height: auto; padding: 6px 8px; gap: 4px; row-gap: 6px; }
@@ -660,6 +671,8 @@ kbd {
   .tb-btn { padding: 0 8px; }
   .tb-btn span { display: none; }
   .sym-src { max-width: 120px; }
+}
+@media (max-width: 640px) {
   .panel { left: 8px !important; right: 8px; width: auto !important; }
   .center-panel { transform: none; top: 10vh; }
   .props { left: 8px; right: 8px; transform: none; overflow-x: auto; animation: none; }

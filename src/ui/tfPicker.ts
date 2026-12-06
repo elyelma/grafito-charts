@@ -28,6 +28,8 @@ export class TimeframePicker {
 
   constructor(initial: Timeframe, private onPick: (tf: Timeframe) => void) {
     this.current = initial
+    // The header settles its width later (fonts, prices) and on every resize.
+    if (this.group.parentElement) new ResizeObserver(() => this.revealCurrent()).observe(this.group.parentElement)
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? '[]')
       this.custom = Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : []
@@ -80,6 +82,18 @@ export class TimeframePicker {
       b.onclick = () => this.pick(t)
       this.group.appendChild(b)
     }
+    this.revealCurrent()
+  }
+
+  /** In a tight header the timeframes scroll: keep the chosen one in sight. */
+  private revealCurrent(): void {
+    const wrap = this.group.parentElement
+    const on = this.group.querySelector<HTMLElement>('button.on')
+    if (!wrap || !on || wrap.scrollWidth <= wrap.clientWidth) return
+    const w = wrap.getBoundingClientRect()
+    const r = on.getBoundingClientRect()
+    if (r.right > w.right - 4) wrap.scrollLeft += r.right - w.right + 8
+    else if (r.left < w.left + 30) wrap.scrollLeft -= w.left + 30 - r.left
   }
 
   private pick(t: Timeframe): void {
