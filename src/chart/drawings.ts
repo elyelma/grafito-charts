@@ -1,7 +1,9 @@
 import { levelOf } from '../alerts/logic'
 import { getSupportedOverlays, type Chart, type Coordinate, type DeepPartial, type Overlay, type OverlayCreate, type OverlayMode, type OverlayPerformEventParams, type OverlayStyle, type Point } from 'klinecharts'
 import { drawingsDb } from '../store/db'
-import { FREEHAND_TOOLS, POSITION_DEFAULT, POSITION_TOOLS, TEXT_TOOLS, withHandles } from './overlays'
+import { shiftPoints } from './nudge'
+import { parseTfRule, tfAllows, type TfRule, type TfShow } from './tfVisibility'
+import { FREEHAND_TOOLS, setActiveDrawing, POSITION_DEFAULT, POSITION_TOOLS, TEXT_TOOLS, withHandles } from './overlays'
 import { DRAW_COLORS, drawingStyles } from './theme'
 
 const GROUP = 'drawings'
@@ -68,6 +70,8 @@ export interface SavedDrawing {
   look?: Look
   /** Stable id: survives reloads and undo, so an alert can follow the drawing. */
   uid?: string
+  /** Timeframes it shows on; none: all of them. */
+  tf?: TfRule
 }
 
 export interface Look {
@@ -130,8 +134,17 @@ export class DrawingManager {
   private replayClock: number | null = null
   /** Per list, the drawings it already had when the replay first showed it. */
   private replayBefore = new Map<string, Set<string>>()
-  /** Drawings the replay hides → the visibility they really have (what gets saved). */
+  /**
+   * Drawings hidden for now, by the replay or by their timeframes → the
+   * visibility they really have (what gets saved).
+   */
   private spoilers = new Map<string, boolean>()
+  /** How many of those the replay hides. */
+  private replayHidden = 0
+  /** Drawings that show only on some timeframes. */
+  private tfRules = new Map<string, TfRule>()
+  /** The chart's timeframe. */
+  private tfNow: { ms: number; label: string } | null = null
 
   private activeTool: string | null = null
   private toolLooks: Record<string, Look> = readToolLooks()
@@ -158,6 +171,7 @@ export class DrawingManager {
     this.looks.clear()
     this.uids.clear()
     this.zs.clear()
+    this.tfRules.clear()
     this.unknown = []
     this.select(null)
     this.undoStack = []
@@ -223,6 +237,14 @@ export class DrawingManager {
       this.looks.set(id, look)
       this.decorate(id)
     }
+  }
+
+  /** The drawing being placed: the point that comes next and how many it takes. */
+  drawingProgress(): { name: string; next: number; total: number } | null {
+    const o = this.chart.getOverlays({ groupId: GROUP }).find(x => x.currentStep !== FINISHED)
+    if (!o) return null
+    const total = Math.max(1, o.totalStep - 1)
+    return { name: o.name, next: Math.min(total, Math.max(1, o.currentStep)), total }
   }
 
   /** Removes a drawing that was started but not finished. */
@@ -304,7 +326,14 @@ export class DrawingManager {
   }
 
   private select(id: string | null): void {
+    const was = this.selectedId
     this.selectedId = id
+    setActiveDrawing(id)
+    // Positions draw their tags only when selected: repaint the one that changed.
+    for (const x of [was, id]) {
+      const o = x ? this.chart.getOverlays({ id: x })[0] : undefined
+      if (o && POSITION_TOOLS.has(o.name)) this.chart.overrideOverlay({ id: o.id, extendData: o.extendData })
+    }
     const o = id ? this.chart.getOverlays({ id })[0] ?? null : null
     this.ev.onSelect(o, o ? this.looks.get(o.id) ?? this.look : null)
   }
@@ -388,6 +417,27 @@ export class DrawingManager {
     this.select(null)
   }
 
+  /**
+   * Moves the selected drawing by whole candles (the arrow keys). Returns
+   * false when there is nothing to move (none selected, or it is locked).
+   */
+  nudgeSelected(bars: number): boolean {
+    const o = this.selectedOverlay()
+    if (!o || o.lock) return false
+    const data = this.chart.getDataList()
+    if (data.length < 2) return false
+    const points = shiftPoints(
+      o.points,
+      data.map(d => d.timestamp),
+      bars
+    )
+    if (!points) return false
+    this.chart.overrideOverlay({ id: o.id, points })
+    this.commit()
+    this.select(o.id)
+    return true
+  }
+
   /** Copy of the selected drawing, a little to the right and up. */
   duplicateSelected(): void {
     const o = this.selectedOverlay()
@@ -412,6 +462,8 @@ export class DrawingManager {
       this.decorate(id)
       this.looks.set(id, look)
       this.zs.set(id, this.zOf(o.id))
+      const rule = this.tfRules.get(o.id)
+      if (rule) this.tfRules.set(id, rule)
       this.commit()
       this.select(id)
     }
@@ -514,7 +566,35 @@ export class DrawingManager {
 
   /** How many drawings the replay is hiding right now. */
   get hiddenByReplay(): number {
-    return this.spoilers.size
+    return this.replayHidden
+  }
+
+  // ------------------------------------------------------------ timeframes --
+
+  /** The chart changed timeframe: drawings meant for other timeframes step aside. */
+  setTimeframe(ms: number, label: string): void {
+    const prev = this.tfNow
+    this.tfNow = { ms, label }
+    // The first time (at start-up) there is nothing on the chart yet.
+    if (prev && prev.ms !== ms) this.applySpoilers()
+  }
+
+  get timeframeNow(): { ms: number; label: string } | null {
+    return this.tfNow
+  }
+
+  tfRuleOf(id: string): TfRule | null {
+    return this.tfRules.get(id) ?? null
+  }
+
+  /** The selected drawing shows on every timeframe (null) or only relative to the current one. */
+  setTfRuleSelected(show: TfShow | null): void {
+    const o = this.selectedOverlay()
+    if (!o || !this.tfNow) return
+    if (show) this.tfRules.set(o.id, { ms: this.tfNow.ms, label: this.tfNow.label, show })
+    else this.tfRules.delete(o.id)
+    this.commit()
+    this.select(o.id)
   }
 
   private applySpoilers(): void {
@@ -531,9 +611,12 @@ export class DrawingManager {
       }
     }
     this.silently(() => {
+      this.replayHidden = 0
       for (const o of this.finished()) {
         const visible = real.get(o.id) ?? o.visible
-        const hide = before !== null && before.has(contentKey(o)) && o.points.some(p => (p.timestamp ?? 0) >= (clock as number))
+        const byReplay = before !== null && before.has(contentKey(o)) && o.points.some(p => (p.timestamp ?? 0) >= (clock as number))
+        if (byReplay) this.replayHidden++
+        const hide = byReplay || !tfAllows(this.tfRules.get(o.id), this.tfNow?.ms ?? null)
         if (hide) {
           this.spoilers.set(o.id, visible)
           if (o.visible) this.chart.overrideOverlay({ id: o.id, visible: false })
@@ -646,6 +729,7 @@ export class DrawingManager {
       onPressedMoveEnd: () => this.commit(),
       onRemoved: ({ overlay }) => {
         this.looks.delete(overlay.id)
+        this.tfRules.delete(overlay.id)
         if (this.selectedId === overlay.id) this.select(null)
         // The library fires this before taking the overlay out of its list,
         // so record the new state right after. Our own bulk removals are muted.
@@ -715,7 +799,8 @@ export class DrawingManager {
       visible: this.spoilers.get(o.id) ?? o.visible,
       zLevel: this.zOf(o.id) || undefined,
       look: this.looks.get(o.id),
-      uid: this.uidOf(o.id)
+      uid: this.uidOf(o.id),
+      tf: this.tfRules.get(o.id)
     })).concat(this.unknown)
   }
 
@@ -727,8 +812,9 @@ export class DrawingManager {
       this.muted = false
     }
     this.spoilers.clear()
-    if (this.replayClock !== null) this.applySpoilers()
-    this.ev.onCountChange(list.length)
+    this.replayHidden = 0
+    this.applySpoilers()
+    this.ev.onCountChange(this.count())
     this.emitLevels()
   }
 
@@ -746,6 +832,7 @@ export class DrawingManager {
     this.looks.clear()
     this.uids.clear()
     this.zs.clear()
+    this.tfRules.clear()
     this.unknown = []
     for (const d of list) {
       // Skip broken entries (hand-edited or damaged backups) instead of failing the whole load.
@@ -773,6 +860,8 @@ export class DrawingManager {
       this.zs.set(id, z)
       if (d.look) this.looks.set(id, d.look)
       if (typeof d.uid === 'string' && d.uid) this.uids.set(id, d.uid)
+      const rule = parseTfRule(d.tf)
+      if (rule) this.tfRules.set(id, rule)
     }
   }
 

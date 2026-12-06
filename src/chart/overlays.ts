@@ -585,6 +585,12 @@ export function formatUnits(distance: number, unit: PriceUnit): string {
 
 /** Buy and sell planners. Not orders: Grafito never trades. */
 export const POSITION_TOOLS = new Set(['ciLong', 'ciShort'])
+
+/** The selected drawing: a position shows its price tags only while it is selected. */
+let activeDrawing: string | null = null
+export function setActiveDrawing(id: string | null): void {
+  activeDrawing = id
+}
 /** Size of a fresh position on screen, in pixels: target and stop from the entry, and width. */
 export const POSITION_DEFAULT = { target: 70, stop: 35, width: 150 }
 
@@ -640,6 +646,8 @@ function positionTemplate(name: string, long: boolean): void {
         { type: 'line', attrs: { coordinates: [{ x: x0, y: e.y }, { x: x1, y: e.y }] }, styles: { color: COLORS.textStrong, size: 1 } }
       ]
       if (typeof target !== 'number' || typeof stop !== 'number') return figures
+      // The tags only while it is selected (or still being placed): many positions stay readable.
+      if (overlay.id !== activeDrawing && overlay.currentStep === -1) return figures
       const pct = (v: number) => (entry ? ((v - entry) / entry) * 100 : 0)
       const sign = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`
       const reward = Math.abs(target - entry)
@@ -663,7 +671,7 @@ function positionTemplate(name: string, long: boolean): void {
           attrs: {
             x: x1 + 6,
             y: e.y,
-            text: `${long ? 'Compra' : 'Venta'} ${entry.toFixed(precision)} · R:R ${risk > 0 ? (reward / risk).toFixed(2) : '—'}`,
+            text: `${long ? tr('Compra') : tr('Venta')} ${entry.toFixed(precision)} · R:R ${risk > 0 ? (reward / risk).toFixed(2) : '—'}`,
             align: 'left',
             baseline: 'middle'
           },

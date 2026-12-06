@@ -13,6 +13,7 @@ import {
 import { toast } from './feedback'
 import { icon } from './icons'
 import { panelHeader, Popup } from './popup'
+import { tfShowLabel } from './tfLabels'
 import { t as tr } from '../i18n'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -92,6 +93,7 @@ export class DrawingSettings {
     if (FIB.has(o.name)) this.fibSection(section(), o)
     if (POSITIONS.has(o.name)) this.positionSection(section(), o)
     else if (!NO_PRICES.has(o.name)) this.pricesSection(section(), o)
+    this.timeframesSection(section(), o)
     for (const d of [...body.querySelectorAll('.ds-section')]) if (!d.children.length) d.remove()
     if (TEXT_TOOLS.has(o.name)) {
       const b = document.createElement('button')
@@ -185,6 +187,36 @@ export class DrawingSettings {
   }
 
   // ----------------------------------------------------------- position --
+
+  /** Every timeframe, or only this one / this and higher / this and lower. */
+  private timeframesSection(body: HTMLElement, o: Overlay): void {
+    const now = this.dm.timeframeNow
+    if (!now) return
+    this.heading(body, tr('Mostrar en'))
+    const rule = this.dm.tfRuleOf(o.id)
+    const current = !rule ? null : rule.ms === now.ms ? rule.show : 'other'
+    const grid = document.createElement('div')
+    grid.className = 'seg-grid ds-tf'
+    const tile = (label: string, on: boolean, run: () => void) => {
+      const b = document.createElement('button')
+      b.className = 'seg-tile' + (on ? ' on' : '')
+      b.textContent = label
+      b.onclick = () => {
+        run()
+        this.render()
+      }
+      grid.appendChild(b)
+    }
+    tile(tr('Todas'), current === null, () => this.dm.setTfRuleSelected(null))
+    for (const show of ['only', 'up', 'down'] as const) tile(tfShowLabel(show, now.label), current === show, () => this.dm.setTfRuleSelected(show))
+    body.appendChild(grid)
+    if (rule && current === 'other') {
+      const note = document.createElement('p')
+      note.className = 'settings-note'
+      note.textContent = tr('Ahora: {rule}', { rule: tfShowLabel(rule.show, rule.label) })
+      body.appendChild(note)
+    }
+  }
 
   private positionSection(body: HTMLElement, o: Overlay): void {
     const pts = o.points

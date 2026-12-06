@@ -52,6 +52,8 @@ const P: Record<string, string> = {
   layers: '<path d="M10 3l7.5 4L10 11 2.5 7z"/><path d="M2.5 10.5L10 14.5l7.5-4M2.5 14L10 18l7.5-4"/>',
   coffee: '<path d="M3.5 8h10v4.5a4 4 0 01-4 4h-2a4 4 0 01-4-4z"/><path d="M13.5 9.5h1.3a2.2 2.2 0 010 4.4h-1.6"/><path d="M7 2.8c-.8.9.8 1.7 0 2.7M10.2 2.8c-.8.9.8 1.7 0 2.7"/>',
   check: '<path d="M4.5 10.5l3.5 3.5 7.5-8"/>',
+  more: '<circle cx="4.5" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.4" fill="currentColor" stroke="none"/>',
+  fold: '<path d="M11 5l-5 5 5 5"/><path d="M15 4v12"/>',
   dot: '<circle cx="10" cy="10" r="4" fill="currentColor" stroke="none"/>',
   magnet: '<path d="M5 3v7a5 5 0 0010 0V3h-3v7a2 2 0 01-4 0V3z"/><path d="M5 6h3M12 6h3"/>',
   stay: '<path d="M10 3a7 7 0 106.3 4"/><path d="M17 2v5h-5"/>',

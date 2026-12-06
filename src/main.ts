@@ -37,6 +37,7 @@ import { ShortcutsSheet } from './ui/shortcuts'
 import { openSupport, supportAddress } from './ui/support'
 import { Replay } from './ui/replay'
 import { TimeframePicker } from './ui/tfPicker'
+import { TouchDraw } from './ui/touchDraw'
 import { formatPrice, Watchlist } from './ui/watchlist'
 import { locale, marketName, t as tr, translatePage } from './i18n'
 import { LanguagePicker } from './ui/language'
@@ -299,6 +300,7 @@ document.addEventListener('visibilitychange', () => {
 const dock = new Dock(drawings)
 const drawingSettings = new DrawingSettings(drawings, () => market.pricePrecision)
 dock.onSettings = () => drawingSettings.toggle()
+drawings.setTimeframe(tf.ms, tf.label)
 const drawingMenu = new DrawingMenu(drawings, () => drawingSettings.open(), {
   has: o => !!drawings.listKey && !!alerts.forDrawing(drawings.listKey, drawings.uidOf(o.id)),
   create: o => {
@@ -318,22 +320,33 @@ const alertsPanel = new AlertsPanel(alerts, {
   }
 })
 new AlertMarks(chart, alerts, () => market)
+/** The price at a point of the chart (px from its top left), or null outside the price pane. */
+const priceAt = (x: number, y: number): { price: number; label: string } | null => {
+  const pane = chart.getSize('candle_pane', 'main')
+  const axis = chart.getSize('candle_pane', 'yAxis')
+  if (!pane || !axis || y < pane.top || y > pane.top + pane.height || x < pane.left || x > axis.left + axis.width) return null
+  const p = chart.convertFromPixel([{ x: x - pane.left, y: y - pane.top }], { paneId: 'candle_pane', yAxisId: priceAxisId(chart) }) as Array<{ value?: number }>
+  const value = p[0]?.value
+  if (value === undefined || !Number.isFinite(value) || value <= 0) return null
+  const price = Number(value.toFixed(market.pricePrecision))
+  return { price, label: formatPrice(price, market.pricePrecision) }
+}
 new ChartMenu(
-  (x, y) => {
-    const pane = chart.getSize('candle_pane', 'main')
-    const axis = chart.getSize('candle_pane', 'yAxis')
-    if (!pane || !axis || y < pane.top || y > pane.top + pane.height || x < pane.left || x > axis.left + axis.width) return null
-    const p = chart.convertFromPixel([{ x: x - pane.left, y: y - pane.top }], { paneId: 'candle_pane', yAxisId: priceAxisId(chart) }) as Array<{ value?: number }>
-    const value = p[0]?.value
-    if (value === undefined || !Number.isFinite(value) || value <= 0) return null
-    const price = Number(value.toFixed(market.pricePrecision))
-    return { price, label: formatPrice(price, market.pricePrecision) }
-  },
+  priceAt,
   () => drawingMenu.isOpen,
   price => alertsPanel.open({ price }),
   () => appearance.open()
 )
 const drawingList = new DrawingList(drawings, dock.listButton, () => market.pricePrecision)
+// Touch screens: one finger aims with a loupe and places points, two move the chart.
+const touchDraw = new TouchDraw(chart, $('chart').parentElement as HTMLElement, {
+  tool: () => dock.currentTool,
+  progress: () => drawings.drawingProgress(),
+  priceAt,
+  done: () => dock.select('cursor')
+})
+dock.onToolChange = () => touchDraw.refresh()
+dock.onMore = (o, x, y) => drawingMenu.openAbove(o, x, y)
 
 // ----------------------------------------------------------------- header --
 
@@ -446,6 +459,7 @@ function setTimeframe(t: Timeframe): void {
   if (t.id === tf.id) return
   loadToken++
   tf = t
+  drawings.setTimeframe(t.ms, t.label)
   renderHeader()
   persist()
   applyTimezone()
@@ -639,6 +653,13 @@ document.addEventListener('keydown', e => {
     return
   }
   if (typing || search.isOpen) return
+  // A selected drawing moves candle by candle (before the replay, which also uses the arrows).
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && drawings.selected) {
+    if (drawings.nudgeSelected(e.key === 'ArrowLeft' ? -1 : 1)) {
+      e.preventDefault()
+      return
+    }
+  }
   if (replay.handleKey(e)) return
   if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'r') {
     e.preventDefault()

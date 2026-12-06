@@ -7,10 +7,12 @@ import { dialog } from './feedback'
 import { icon } from './icons'
 import { closeButton, panelHeader, placeBelow, Popup } from './popup'
 import { num, t as tr } from '../i18n'
+import { isTouchUi, onTouchUiChange } from './touchMode'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
 const GROUPS_KEY = 'chartit:palette-groups'
+const FOLD_KEY = 'chartit:rail-folded'
 
 function vsep(): HTMLElement {
   const s = document.createElement('div')
@@ -44,6 +46,14 @@ export class Dock {
   listButton!: HTMLButtonElement
   private openGroups: Set<string>
   private propsDismissed = false
+  /** Touch screens: opens the sheet with every tool (the rail's "+"). */
+  private plusBtn!: HTMLButtonElement
+  private paletteHint!: HTMLElement
+  /** Called whenever the tool changes. */
+  onToolChange: (() => void) | null = null
+  /** Touch screens: the selected drawing's full menu, opened above a point. */
+  onMore: ((o: Overlay, x: number, y: number) => void) | null = null
+  private lastProps: [Overlay | null, Look | null] = [null, null]
 
   constructor(private dm: DrawingManager) {
     let saved: unknown = null
@@ -59,6 +69,12 @@ export class Dock {
     this.favs.onChange(() => {
       this.renderStrip()
       this.renderPalette()
+    })
+    this.buildFold()
+    onTouchUiChange(() => {
+      if (this.popup.isOpen) this.popup.close()
+      const [o, look] = this.lastProps
+      this.showProps(o, look)
     })
   }
 
@@ -78,6 +94,7 @@ export class Dock {
     this.renderStrip()
     if (this.popup.isOpen) this.renderPalette()
     if (!this.dm.selected) this.showProps(null, null)
+    this.onToolChange?.()
   }
 
   setCount(n: number): void {
@@ -90,6 +107,7 @@ export class Dock {
 
   /** Selected drawing → its properties; no selection but a tool active → style of the next drawing. */
   showProps(o: Overlay | null, look: Look | null): void {
+    this.lastProps = [o, look]
     if (o) this.propsDismissed = false
     if (!o && this.tool !== 'cursor') look = this.dm.look
     if (!look || this.propsDismissed) {
@@ -98,7 +116,15 @@ export class Dock {
     }
     this.props.hidden = false
     this.props.innerHTML = ''
-    const add = (el: HTMLElement) => this.props.appendChild(el)
+    const touch = isTouchUi()
+    this.props.classList.toggle('sheet', touch)
+    // On touch screens: colours and stroke on one row, what to do with the drawing on another.
+    const styleRow = touch ? document.createElement('div') : this.props
+    if (touch) {
+      styleRow.className = 'props-row'
+      this.props.appendChild(styleRow)
+    }
+    const add = (el: HTMLElement) => styleRow.appendChild(el)
     const sep = () => {
       const s = document.createElement('div')
       s.className = 'sep'
@@ -145,7 +171,9 @@ export class Dock {
         add(b)
       }
     }
-    if (o) {
+    if (o && touch) {
+      this.props.appendChild(this.touchActions(o))
+    } else if (o) {
       sep()
       if (this.onSettings) {
         const gear = this.pbtn(icon('gear', 20), tr('Ajustes de este dibujo (doble clic)'), false)
@@ -167,12 +195,45 @@ export class Dock {
       add(del)
     }
     sep()
+    const x = closeButton(() => {
+      this.propsDismissed = true
+      this.props.hidden = true
+    }, tr('Ocultar esta barra'))
+    if (touch) {
+      x.classList.add('props-x')
+      this.props.appendChild(x)
+      return
+    }
     add(
       closeButton(() => {
         this.propsDismissed = true
         this.props.hidden = true
       }, tr('Ocultar esta barra'))
     )
+  }
+
+  /** Big labelled buttons for the drawing a finger selected. */
+  private touchActions(o: Overlay): HTMLElement {
+    const row = document.createElement('div')
+    row.className = 'props-row props-acts'
+    const act = (name: string, label: string, run: (b: HTMLButtonElement) => void, cls = '') => {
+      const b = document.createElement('button')
+      b.className = 'pact' + (cls ? ' ' + cls : '')
+      b.innerHTML = `${icon(name, 20)}<span>${label}</span>`
+      b.onclick = () => run(b)
+      row.appendChild(b)
+    }
+    if (this.onSettings) act('gear', tr('Ajustes'), () => this.onSettings?.())
+    if (TEXT_TOOLS.has(o.name)) act('edit', tr('Texto'), () => void this.dm.editSelectedText())
+    act('copy', tr('Duplicar'), () => this.dm.duplicateSelected())
+    act(o.lock ? 'lock' : 'unlock', o.lock ? tr('Desbloquear') : tr('Bloquear'), () => this.dm.toggleLockSelected(), o.lock ? 'on' : '')
+    act('trash', tr('Borrar'), () => this.dm.removeSelected(), 'danger')
+    if (this.onMore)
+      act('more', tr('Más'), b => {
+        const r = b.getBoundingClientRect()
+        this.onMore?.(o, r.left + r.width / 2, r.top)
+      })
+    return row
   }
 
   private pbtn(html: string, tip: string, on: boolean): HTMLButtonElement {
@@ -243,6 +304,8 @@ export class Dock {
     this.countEl.className = 'count'
     this.actions.appendChild(this.countEl)
     this.actions.appendChild(vsep())
+    this.plusBtn = this.actionBtn('plus', tr('Todas las herramientas'))
+    this.plusBtn.classList.add('touch-only', 'all-tools')
 
     const magnet = this.actionBtn('magnet', tr('Imán: pega los puntos a las velas (o mantén Ctrl)'))
     magnet.classList.add('toggle')
@@ -282,6 +345,30 @@ export class Dock {
     this.setCount(0)
   }
 
+  /** Touch screens: the rail folds away for a full-width chart; a pencil brings it back. */
+  private buildFold(): void {
+    const folded = localStorage.getItem(FOLD_KEY) === '1'
+    document.body.classList.toggle('rail-folded', folded)
+    const fold = this.actionBtn('fold', tr('Plegar la barra'))
+    fold.classList.add('touch-only', 'rail-fold')
+    const reopen = document.createElement('button')
+    reopen.className = 'rail-open'
+    reopen.innerHTML = icon('draw', 20)
+    reopen.dataset.tip = tr('Mostrar las herramientas')
+    this.strip.closest('.chart-wrap')?.appendChild(reopen)
+    const set = (on: boolean) => {
+      document.body.classList.toggle('rail-folded', on)
+      try {
+        localStorage.setItem(FOLD_KEY, on ? '1' : '0')
+      } catch {
+        /* this visit only */
+      }
+      window.dispatchEvent(new Event('resize'))
+    }
+    fold.onclick = () => set(true)
+    reopen.onclick = () => set(false)
+  }
+
   // ------------------------------------------------------------- palette --
 
   private buildPalette(): void {
@@ -296,12 +383,22 @@ export class Dock {
         first?.click()
       }
     }
-    this.popup = new Popup(this.palette, [this.drawBtn], {
+    this.popup = new Popup(this.palette, [this.drawBtn, this.plusBtn], {
       onOpen: () => {
         this.paletteSearch.value = ''
+        const touch = isTouchUi()
+        this.palette.classList.toggle('sheet', touch)
+        this.paletteHint.innerHTML = touch
+          ? tr('Toca {star} para tenerla siempre en la barra lateral.', { star: icon('star', 13) })
+          : tr('Toca {star} para tenerla siempre en la barra de abajo.', { star: icon('star', 13) })
         this.renderPalette()
-        placeBelow(this.palette, this.drawBtn)
-        this.paletteSearch.focus()
+        if (touch) {
+          // A sheet from the bottom; no keyboard popping up over it.
+          this.palette.style.top = this.palette.style.left = ''
+        } else {
+          placeBelow(this.palette, this.drawBtn)
+          this.paletteSearch.focus()
+        }
       }
     })
     this.palette.append(panelHeader(tr('Herramientas de dibujo'), () => this.popup.close()))
@@ -311,7 +408,7 @@ export class Dock {
     searchWrap.appendChild(this.paletteSearch)
     const hint = document.createElement('div')
     hint.className = 'panel-hint'
-    hint.innerHTML = tr('Toca {star} para tenerla siempre en la barra de abajo.', { star: icon('star', 13) })
+    this.paletteHint = hint
     this.paletteBody = document.createElement('div')
     this.paletteBody.className = 'panel-body'
     this.palette.append(searchWrap, hint, this.paletteBody)
@@ -321,15 +418,17 @@ export class Dock {
     const q = this.paletteSearch.value.trim().toLowerCase()
     const body = this.paletteBody
     body.innerHTML = ''
+    const touch = isTouchUi()
     for (const g of TOOL_GROUPS) {
       const tools = TOOLS.filter(t => t.group === g.id && (!q || t.label.toLowerCase().includes(q)))
       if (tools.length === 0) continue
-      const open = q !== '' || this.openGroups.has(g.id)
+      const open = q !== '' || touch || this.openGroups.has(g.id)
       const head = document.createElement('button')
       head.className = 'pgroup' + (open ? ' open' : '')
       const starred = tools.filter(t => this.favs.has(t.name)).length
       head.innerHTML = `${icon('caret', 14)}<span>${g.label}</span><small>${starred ? `${starred} ★` : ''}</small>`
       head.onclick = () => {
+        if (isTouchUi()) return
         if (this.openGroups.has(g.id)) this.openGroups.delete(g.id)
         else this.openGroups.add(g.id)
         localStorage.setItem(GROUPS_KEY, JSON.stringify([...this.openGroups]))
@@ -337,7 +436,10 @@ export class Dock {
       }
       body.appendChild(head)
       if (!open) continue
-      for (const t of tools) body.appendChild(this.paletteRow(t))
+      const grid = document.createElement('div')
+      grid.className = 'pgrid'
+      for (const t of tools) grid.appendChild(this.paletteRow(t))
+      body.appendChild(grid)
     }
     if (!body.childElementCount) {
       const none = document.createElement('div')

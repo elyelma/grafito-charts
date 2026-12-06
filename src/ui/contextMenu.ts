@@ -2,6 +2,7 @@ import type { Overlay } from 'klinecharts'
 import type { DrawingManager } from '../chart/drawings'
 import { TEXT_TOOLS, toolByName } from '../chart/overlays'
 import { levelOf } from '../alerts/logic'
+import { tfShowLabel } from './tfLabels'
 import { icon } from './icons'
 import { Popup } from './popup'
 import { t as tr } from '../i18n'
@@ -13,6 +14,8 @@ export class DrawingMenu {
   private el = $('drawingMenu')
   private popup = new Popup(this.el, [])
   private at = { x: 0, y: 0 }
+  /** Opened from a button: the menu sits above that point. */
+  private above = false
 
   constructor(
     private dm: DrawingManager,
@@ -37,6 +40,14 @@ export class DrawingMenu {
    * closes open menus; open right after that so the menu stays.
    */
   open(o: Overlay): void {
+    this.above = false
+    setTimeout(() => this.show(o), 30)
+  }
+
+  /** Touch screens: the "Más" button of the drawing's bar opens it above itself. */
+  openAbove(o: Overlay, x: number, y: number): void {
+    this.at = { x, y }
+    this.above = true
     setTimeout(() => this.show(o), 30)
   }
 
@@ -72,6 +83,25 @@ export class DrawingMenu {
     item('copy', tr('Duplicar'), () => this.dm.duplicateSelected(), 'Ctrl D')
     item(o.lock ? 'unlock' : 'lock', o.lock ? tr('Desbloquear') : tr('Bloquear'), () => this.dm.toggleLockSelected())
     item('eyeOff', tr('Ocultar'), () => this.dm.hideSelected())
+    // Timeframes it shows on, relative to the one on screen.
+    const now = this.dm.timeframeNow
+    if (now) {
+      sep()
+      const head = document.createElement('div')
+      head.className = 'cm-title'
+      head.textContent = tr('Mostrar en')
+      m.appendChild(head)
+      const rule = this.dm.tfRuleOf(o.id)
+      const current = !rule ? null : rule.ms === now.ms ? rule.show : 'other'
+      if (rule && current === 'other') {
+        const note = document.createElement('div')
+        note.className = 'cm-note'
+        note.textContent = tr('Ahora: {rule}', { rule: tfShowLabel(rule.show, rule.label) })
+        m.appendChild(note)
+      }
+      item(current === null ? 'check' : '', tr('Todas las temporalidades'), () => this.dm.setTfRuleSelected(null))
+      for (const show of ['only', 'up', 'down'] as const) item(current === show ? 'check' : '', tfShowLabel(show, now.label), () => this.dm.setTfRuleSelected(show))
+    }
     sep()
     item('front', tr('Traer al frente'), () => this.dm.reorderSelected(true))
     item('front', tr('Enviar atrás'), () => this.dm.reorderSelected(false))
@@ -81,6 +111,11 @@ export class DrawingMenu {
     this.popup.open()
     const w = m.offsetWidth
     const h = m.offsetHeight
+    if (this.above) {
+      m.style.left = `${Math.max(8, Math.min(this.at.x - w / 2, window.innerWidth - w - 8))}px`
+      m.style.top = `${Math.max(8, this.at.y - h - 8)}px`
+      return
+    }
     m.style.left = `${Math.min(this.at.x, window.innerWidth - w - 8)}px`
     m.style.top = `${Math.min(this.at.y, window.innerHeight - h - 8)}px`
   }

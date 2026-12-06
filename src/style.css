@@ -746,6 +746,9 @@ kbd {
 /* ------------------------------------------------------ drawing menu -- */
 .ctx-menu { width: 220px; padding: 4px; animation: fade 0.1s ease-out; }
 .cm-title { padding: 6px 8px 4px; color: var(--text-3); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.cm-note { padding: 0 8px 4px; color: var(--text-2); font-size: 12px; }
+.ds-tf { grid-template-columns: repeat(2, 1fr); }
+.ds-tf .seg-tile { height: 36px; }
 .cm-item {
   width: 100%; display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px;
   border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); font-size: 13px; text-align: left;
@@ -1008,3 +1011,111 @@ kbd {
   .center-panel { transform: none; top: 10vh; }
   .look-panel { max-height: calc(90dvh - 16px); }
 }
+
+/* ------------------------------------------------- touch drawing layout -- */
+/* Desktop: the palette's grids are just rows; touch-only buttons stay out. */
+.pgrid { display: contents; }
+.touch-only, .rail-open { display: none !important; }
+
+/* Phones and small tablets (touch, up to 820 px): tools on a rail at the left. */
+.touch-ui { --bar-h: 0px; --rail-w: 48px; }
+.touch-ui.rail-folded { --rail-w: 0px; }
+.touch-ui .chart, .touch-ui .chart-status, .touch-ui .replay-pick { left: var(--rail-w); }
+.touch-ui .toolbar {
+  top: 0; bottom: 0; right: auto; width: var(--rail-w); height: auto;
+  flex-direction: column; align-items: center; gap: 2px; padding: 6px 0;
+  border-top: 0; border-right: 1px solid var(--hair);
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+}
+.touch-ui .toolbar::-webkit-scrollbar { display: none; }
+.touch-ui.rail-folded .toolbar { display: none; }
+.touch-ui .tb-tools, .touch-ui .tb-actions { flex-direction: column; overflow: visible; flex: 0 0 auto; }
+.touch-ui .tb-spacer { flex: 1 0 8px; padding: 0; }
+.touch-ui .tb-note, .touch-ui .toolbar .count { display: none; }
+.touch-ui .toolbar .vsep { width: 22px; height: 1px; margin: 4px 0; }
+.touch-ui .toolbar button.tool { width: 40px; height: 40px; }
+.touch-ui .toolbar button.tool.temp::after { left: auto; right: 3px; bottom: 50%; margin: 0 0 -2px; }
+.touch-ui .touch-only { display: grid !important; }
+.touch-ui .toolbar .all-tools { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.touch-ui .toolbar .all-tools.on { background: var(--accent-soft); color: var(--accent-2); }
+.touch-ui.rail-folded .rail-open {
+  display: grid !important; place-items: center; position: absolute; left: 10px; bottom: 34px; z-index: 6;
+  width: 46px; height: 46px; border: 0; border-radius: 50%; padding: 0;
+  background: var(--elev); color: var(--accent-2);
+  box-shadow: 0 0 0 1px var(--hair-2), 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+
+/* Every tool: a sheet from the bottom with big tiles. */
+.touch-ui .panel.draw-palette.sheet {
+  left: 0 !important; right: 0; top: auto; bottom: 0; width: auto !important;
+  max-height: 72vh; max-height: 72dvh; border-radius: 16px 16px 0 0;
+  animation: sheet-up 0.16s var(--ease);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.touch-ui .draw-palette.sheet .pgroup { height: 30px; margin-top: 6px; pointer-events: none; padding-left: 4px; }
+.touch-ui .draw-palette.sheet .pgroup > svg { display: none; }
+.touch-ui .draw-palette.sheet .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.touch-ui .draw-palette.sheet .prow {
+  position: relative; flex-direction: column; justify-content: center; gap: 6px;
+  height: 78px; padding: 8px 4px 6px; text-align: center;
+  background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--hair);
+}
+.touch-ui .draw-palette.sheet .prow > svg { width: 24px; height: 24px; }
+.touch-ui .draw-palette.sheet .prow-label { flex: 0 0 auto; font-size: 11.5px; line-height: 1.2; max-height: 2.4em; overflow: hidden; }
+.touch-ui .draw-palette.sheet .prow kbd { display: none; }
+.touch-ui .draw-palette.sheet .prow .star-btn { position: absolute; top: 2px; right: 2px; width: 30px; height: 30px; opacity: 0.5; }
+.touch-ui .draw-palette.sheet .prow .star-btn.on { opacity: 1; }
+.touch-ui .draw-palette.sheet .prow.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* The selected drawing (or the next one): a bottom sheet of big buttons. */
+.touch-ui .props.sheet {
+  left: var(--rail-w); right: 0; bottom: 0; transform: none; height: auto;
+  flex-direction: column; align-items: stretch; gap: 6px; padding: 8px;
+  border-radius: 14px 14px 0 0; animation: sheet-up 0.14s var(--ease);
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.touch-ui .props.sheet .props-row { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; min-height: 40px; }
+.touch-ui .props.sheet .props-row::-webkit-scrollbar { display: none; }
+.touch-ui .props.sheet .swatch { width: 28px; height: 28px; flex: 0 0 auto; margin: 0 3px; }
+.touch-ui .props.sheet .pbtn { height: 40px; min-width: 40px; flex: 0 0 auto; }
+.touch-ui .props.sheet .sep { flex: 0 0 auto; }
+.touch-ui .props.sheet .props-x { position: absolute; top: 8px; right: 6px; width: 36px; height: 36px; }
+.touch-ui .props.sheet .props-acts { gap: 5px; overflow: visible; }
+.touch-ui .props.sheet .props-row:first-child { margin-right: 38px; }
+.touch-ui .props.sheet .pact span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.touch-ui .props.sheet .pact {
+  flex: 1 1 0; min-width: 0; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 0; border-radius: var(--r); background: rgba(255, 255, 255, 0.04); color: var(--text-2);
+  font: 500 11px var(--font);
+}
+.touch-ui .props.sheet .pact.on { color: var(--accent-2); background: var(--accent-soft); }
+.touch-ui .props.sheet .pact.danger { color: var(--down); }
+.touch-ui.replaying .props.sheet { bottom: 72px; border-radius: 14px; }
+
+/* Placing points: the loupe above the finger and the bar at the top. */
+.touch-loupe {
+  position: absolute; z-index: 24; width: 116px; height: 116px; border-radius: 50%; overflow: hidden;
+  pointer-events: none; box-shadow: 0 0 0 2px var(--accent), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.touch-loupe canvas { width: 100%; height: 100%; display: block; }
+.touch-loupe-price {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 4px; background: var(--accent); color: #fff;
+  font: 600 11px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.touch-loupe-price:empty { display: none; }
+.touch-pill {
+  position: absolute; z-index: 7; top: 8px;
+  left: calc(var(--rail-w, 0px) + (100% - var(--rail-w, 0px)) / 2); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - var(--rail-w, 0px) - 16px);
+  padding: 6px 6px 6px 12px; border-radius: 22px; background: var(--elev); color: var(--accent-2);
+  box-shadow: 0 0 0 1px var(--hair-2), 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+.touch-pill .tp-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 12.5px; min-width: 0; }
+.touch-pill .tp-text b { color: var(--text); font-weight: 600; }
+.touch-pill .tp-text small { flex-basis: 100%; color: var(--text-3); font-size: 11px; }
+.touch-pill .tp-done {
+  height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--accent); color: #fff;
+  font: 600 12.5px var(--font); flex: 0 0 auto;
+}
+@keyframes sheet-up { from { opacity: 0; transform: translateY(14px); } }
