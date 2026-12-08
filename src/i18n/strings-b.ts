@@ -276,7 +276,7 @@ export const STRINGS_B: string[][] = [
   ["Sesiones de mercado", "Market sessions", "市場セッション", "交易时段", "Торговые сессии", "Sessões de mercado", "Lokutan kasuwa"],
   ["Asia, Londres y Nueva York bajo el volumen", "Asia, London and New York under the volume", "出来高の下にアジア・ロンドン・ニューヨーク", "成交量下方显示亚洲、伦敦和纽约", "Азия, Лондон и Нью-Йорк под объёмом", "Ásia, Londres e Nova York abaixo do volume", "Asiya, London da New York ƙarƙashin adadin ciniki"],
   ["Mostrar las sesiones", "Show sessions", "セッションを表示", "显示交易时段", "Показывать сессии", "Mostrar as sessões", "Nuna lokutan kasuwa"],
-  ["Franjas bajo el volumen, en temporalidades de 1 hora o menos", "Strips under the volume, on timeframes of 1 hour or less", "出来高の下の帯。1時間足以下で表示", "成交量下方的色带,仅在 1 小时及以下周期显示", "Полосы под объёмом на таймфреймах до 1 часа", "Faixas abaixo do volume, em tempos gráficos de 1 hora ou menos", "Zirare ƙarƙashin adadin ciniki, a lokutan awa 1 ko ƙasa"],
+  ["Franjas bajo el volumen, en temporalidades de 4 horas o menos", "Strips under the volume, on timeframes of 4 hours or less", "出来高の下の帯。4時間足以下で表示", "成交量下方的色带,仅在 4 小时及以下周期显示", "Полосы под объёмом на таймфреймах до 4 часов", "Faixas abaixo do volume, em tempos gráficos de 4 horas ou menos", "Zirare ƙarƙashin adadin ciniki, a lokutan awa 4 ko ƙasa"],
   ["Hora de {city}", "{city} time", "{city}時間", "{city}时间", "Время: {city}", "Horário de {city}", "Lokacin {city}"],
   ["Abre", "Opens", "開始", "开盘", "Открытие", "Abre", "Buɗewa"],
   ["Cierra", "Closes", "終了", "收盘", "Закрытие", "Fecha", "Rufewa"],

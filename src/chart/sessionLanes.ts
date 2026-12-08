@@ -10,8 +10,8 @@ const PITCH = 9
 const BELOW = 5
 /** Room the lanes need at the bottom of the price pane. */
 export const LANES_ROOM = 3 * PITCH + BELOW + 4
-/** Above this a session is one or two candles: the lanes say nothing. */
-const MAX_TF_MS = 3_600_000
+/** Up to 4H a session still spans a few candles; above it, every candle holds all three. */
+const MAX_TF_MS = 4 * 3_600_000
 
 interface Span {
   name: string

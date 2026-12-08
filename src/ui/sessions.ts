@@ -42,7 +42,7 @@ export class SessionsPanel {
     body.className = 'panel-body sessions-body'
     p.appendChild(body)
 
-    body.appendChild(this.switchRow(tr('Mostrar las sesiones'), tr('Franjas bajo el volumen, en temporalidades de 1 hora o menos'), this.s.on, on => this.set({ ...this.s, on })))
+    body.appendChild(this.switchRow(tr('Mostrar las sesiones'), tr('Franjas bajo el volumen, en temporalidades de 4 horas o menos'), this.s.on, on => this.set({ ...this.s, on })))
 
     const list = document.createElement('div')
     list.className = 'session-rows' + (this.s.on ? '' : ' off')
